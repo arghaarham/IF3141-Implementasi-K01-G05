@@ -5,6 +5,8 @@ from odoo.exceptions import AccessError, UserError
 from odoo.tests import TransactionCase
 
 IMMUTABLE = "tidak dapat diubah atau dihapus"
+REQUIRED_SCOPED_MODELS = {"mtj.account.assignment", "mtj.product", "mtj.uom.mapping"}
+VALID_SCOPES = {"order", "stock", "technical"}
 
 
 class TestAuditHistory(TransactionCase):
@@ -125,8 +127,10 @@ class TestAuditHistory(TransactionCase):
         self.assertIn("\n", event.old_values_text)
 
     def test_unscoped_model_events_stay_hidden(self):
-        event = self.Audit._record(self.admin, "Catatan teknis lain")
-        self.assertFalse(event.scope)
+        with self.assertLogs("odoo.addons.mtj_prototype.models.audit_history", "WARNING") as logs:
+            event = self.Audit._record(self.admin, "Catatan teknis lain")
+            self.assertFalse(event.scope)
+        self.assertIn("res.users", logs.output[0])
         self.assertEqual(event.res_name, self.admin.display_name)
         for user in self.admin | self.order_reviewer | self.stock_reviewer:
             self.assertFalse(self._visible(user, event))
@@ -153,3 +157,22 @@ class TestAuditHistory(TransactionCase):
         })
         with self.assertRaises(AccessError):
             mislabeled.with_user(self.order_reviewer).action_open_source()
+
+    def test_audited_mtj_models_declare_a_valid_scope(self):
+        registry = self.env.registry
+        declared = {
+            name for name in registry
+            if name.startswith("mtj.") and hasattr(registry[name], "_mtj_audit_scope")
+        }
+        recorded = {
+            name for name in self.Audit.sudo().search([]).mapped("res_model")
+            if name.startswith("mtj.") and name in registry
+        }
+        self.assertLessEqual(REQUIRED_SCOPED_MODELS, declared | recorded)
+        for name in sorted(REQUIRED_SCOPED_MODELS | declared | recorded):
+            with self.subTest(model=name):
+                scope = getattr(registry[name], "_mtj_audit_scope", None)
+                self.assertIn(
+                    scope, VALID_SCOPES,
+                    f"{name} mencatat riwayat tetapi _mtj_audit_scope bernilai {scope!r}",
+                )

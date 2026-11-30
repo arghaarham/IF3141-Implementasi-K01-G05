@@ -1,4 +1,5 @@
 import json
+import logging
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
@@ -9,6 +10,8 @@ AUDIT_SCOPES = [
     ("technical", "Teknis"),
 ]
 MISSING_SOURCE_NAME = "(catatan tidak ditemukan)"
+
+_logger = logging.getLogger(__name__)
 
 
 class AuditEvent(models.Model):
@@ -40,7 +43,18 @@ class AuditEvent(models.Model):
         for event in self:
             model = self.env.registry.get(event.res_model) if event.res_model else None
             scope = getattr(model, "_mtj_audit_scope", False)
-            event.scope = scope if scope in valid else False
+            if not scope:
+                _logger.warning(
+                    "Model %s tidak mendeklarasikan _mtj_audit_scope; riwayatnya tidak tampil "
+                    "untuk peran mana pun.", event.res_model,
+                )
+            elif scope not in valid:
+                _logger.warning(
+                    "Model %s mendeklarasikan _mtj_audit_scope tidak valid: %r.",
+                    event.res_model, scope,
+                )
+                scope = False
+            event.scope = scope
 
     @api.depends("res_model", "res_id")
     def _compute_res_name(self):
