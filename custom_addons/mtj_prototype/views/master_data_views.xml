@@ -53,42 +53,116 @@
         <field name="view_mode">tree,form</field>
     </record>
 
+    <record id="action_mtj_mapping_wizard" model="ir.actions.act_window">
+        <field name="name">Tambah Pemetaan Satuan</field>
+        <field name="res_model">mtj.uom.mapping.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
     <record id="view_mtj_mapping_tree" model="ir.ui.view">
         <field name="name">mtj.uom.mapping.tree</field>
         <field name="model">mtj.uom.mapping</field>
         <field name="arch" type="xml">
-            <tree decoration-muted="not active" delete="false">
+            <tree create="false" edit="false" decoration-muted="not active" delete="false"
+                  class="mtj_mapping_list">
+                <header>
+                    <button name="%(action_mtj_mapping_wizard)d" type="action"
+                            string="Tambah Pemetaan" class="btn-primary" display="always"
+                            groups="mtj_prototype.group_mtj_technical_admin"/>
+                </header>
                 <field name="source"/>
                 <field name="source_code"/>
-                <field name="source_uom_id"/>
-                <field name="product_id"/>
-                <field name="reference_uom_id"/>
-                <field name="factor"/>
-                <field name="active"/>
+                <field name="source_uom_id" string="Satuan Sumber"/>
+                <field name="product_id" string="Produk Acuan"/>
+                <field name="reference_uom_id" string="Satuan Acuan"/>
+                <field name="factor" string="Faktor Konversi"/>
+                <field name="active" string="Aktif"/>
             </tree>
+        </field>
+    </record>
+    <record id="view_mtj_mapping_wizard_form" model="ir.ui.view">
+        <field name="name">mtj.uom.mapping.wizard.form</field>
+        <field name="model">mtj.uom.mapping.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Tambah Pemetaan Satuan" create="0" edit="1" delete="0">
+                <sheet>
+                    <div class="oe_title"><h1>Tambah Pemetaan Satuan</h1></div>
+                    <div class="alert alert-info" role="status">
+                        Contoh: 1 pack dari Marketplace sama dengan 10 pcs untuk ZP-01.
+                        Satuan acuan mengikuti satuan produk yang dipilih.
+                    </div>
+                    <group>
+                        <group string="Data dari Sumber">
+                            <field name="source" string="Asal Data"/>
+                            <field name="source_code" string="Kode Produk pada Sumber" placeholder="Contoh: ZP-01"/>
+                            <field name="source_uom_id" string="Satuan dari Sumber"
+                                   options="{'no_create': True, 'no_open': True}"/>
+                        </group>
+                        <group string="Produk dan Konversi">
+                            <field name="product_id" string="Produk Acuan"
+                                   options="{'no_create': True, 'no_open': True}"
+                                   domain="[('active', '=', True)]"/>
+                            <field name="reference_uom_id" string="Satuan Acuan" readonly="1"/>
+                            <field name="factor" string="Jumlah Satuan Acuan" placeholder="Contoh: 10"/>
+                            <field name="active" string="Aktifkan Pemetaan"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="approval_basis" string="Dasar Persetujuan"
+                               placeholder="Catat alasan dan rujukan persetujuan pemetaan."/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_create_mapping" type="object" string="Simpan Pemetaan"
+                            class="btn-primary"/>
+                    <button string="Batal" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
         </field>
     </record>
     <record id="view_mtj_mapping_form" model="ir.ui.view">
         <field name="name">mtj.uom.mapping.form</field>
         <field name="model">mtj.uom.mapping</field>
         <field name="arch" type="xml">
-            <form delete="false" duplicate="false">
+            <form create="0" delete="false" duplicate="false" class="mtj_mapping_form">
                 <sheet>
+                    <div class="oe_title">
+                        <h1>Pemetaan Satuan</h1>
+                        <div class="text-muted">Tentukan bagaimana satuan dari sumber dihitung ke satuan acuan produk.</div>
+                    </div>
+                    <div class="alert alert-info" role="status">
+                        Contoh: 1 pack dari Marketplace sama dengan 10 pcs untuk produk ZP-01.
+                        Faktor harus lebih besar dari nol dan dasar persetujuan wajib diisi.
+                    </div>
                     <group>
                         <group string="Sumber">
-                            <field name="source"/>
-                            <field name="source_code"/>
-                            <field name="source_uom_id" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="source" string="Asal Data"/>
+                            <field name="source_code" string="Kode Produk pada Sumber"
+                                   placeholder="Contoh: ZP-01"
+                                   help="Wajib diisi dengan kode produk yang tercatat di Ketoko atau Marketplace."/>
+                            <field name="source_uom_id" string="Satuan dari Sumber"
+                                   options="{'no_create': True, 'no_open': True}"
+                                   help="Contoh: pack, roll, atau pcs sesuai data dari sumber."/>
                         </group>
                         <group string="Produk dan Konversi">
-                            <field name="product_id" options="{'no_create': True}" domain="[('active', '=', True)]"/>
-                            <field name="reference_uom_id" options="{'no_create': True, 'no_open': True}"/>
-                            <field name="factor"/>
-                            <field name="active"/>
+                            <field name="product_id" string="Produk Acuan"
+                                   options="{'no_create': True, 'no_open': True}"
+                                   domain="[('active', '=', True)]"
+                                   help="Pilih produk aktif; satuan acuan akan mengikuti produk."/>
+                            <field name="reference_uom_id" string="Satuan Acuan"
+                                   options="{'no_create': True, 'no_open': True}" readonly="1" force_save="1"/>
+                            <field name="factor" string="Jumlah Satuan Acuan"
+                                   placeholder="Contoh: 10"
+                                   help="Contoh: isi 10 untuk 1 pack = 10 pcs."/>
+                            <field name="active" string="Aktifkan Pemetaan"
+                                   help="Pemetaan aktif dapat digunakan dalam proses operasional."/>
                         </group>
                     </group>
                     <group>
-                        <field name="approval_basis"/>
+                        <field name="approval_basis" string="Dasar Persetujuan"
+                               placeholder="Catat alasan dan rujukan persetujuan pemetaan."
+                               help="Wajib diisi sebelum pemetaan dapat disimpan."/>
                     </group>
                 </sheet>
             </form>
@@ -110,17 +184,31 @@
         <field name="name">Pemetaan Satuan</field>
         <field name="res_model">mtj.uom.mapping</field>
         <field name="view_mode">tree,form</field>
+        <!-- Include archived rules so the admin can inspect the seeded 1 pack = 10 pcs example. -->
+        <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <div class="o_view_nocontent_smiling_face">
+                Belum ada pemetaan satuan.
+            </div>
+            <p>
+                Pemetaan menghubungkan satuan dari sumber ke satuan acuan produk.
+                Contoh data uji: 1 pack menjadi 10 pcs untuk ZP-01. Pemetaan contoh ini
+                diarsipkan agar tidak dipakai sebelum disetujui. Satuan acuan produk,
+                termasuk roll dan pcs, dapat dilihat di Referensi Produk.
+            </p>
+        </field>
     </record>
 
     <record id="view_mtj_product_reference_tree" model="ir.ui.view">
         <field name="name">mtj.product.reference.tree</field>
         <field name="model">mtj.product</field>
         <field name="arch" type="xml">
-            <tree create="false" edit="false" delete="false" import="false">
-                <field name="sku"/>
-                <field name="name"/>
-                <field name="variant"/>
-                <field name="uom_id"/>
+            <tree create="false" edit="false" delete="false" import="false" class="mtj_product_reference_list">
+                <field name="sku" string="SKU" class="mtj_product_sku"/>
+                <field name="name" string="Nama Produk" class="mtj_product_name"/>
+                <field name="variant" string="Varian"/>
+                <field name="uom_id" string="Satuan Acuan" class="mtj_product_uom"/>
+                <field name="sample_price" string="Harga Contoh (Rp)"/>
             </tree>
         </field>
     </record>
@@ -134,10 +222,15 @@
 
     <menuitem id="menu_mtj_product_reference" name="Referensi Produk" parent="menu_mtj_root"
               action="action_mtj_product_reference" groups="group_mtj_user" sequence="5"/>
-    <menuitem id="menu_mtj_catalog" name="Produk dan Pemetaan Satuan" parent="menu_mtj_root"
-              groups="group_mtj_technical_admin" sequence="10"/>
-    <menuitem id="menu_mtj_products" name="Produk" parent="menu_mtj_catalog"
-              action="action_mtj_products" groups="group_mtj_technical_admin" sequence="10"/>
-    <menuitem id="menu_mtj_mappings" name="Pemetaan Satuan" parent="menu_mtj_catalog"
-              action="action_mtj_mappings" groups="group_mtj_technical_admin" sequence="20"/>
+    <menuitem id="menu_mtj_mappings" name="Pemetaan Satuan" parent="menu_mtj_root"
+              action="action_mtj_mappings" groups="group_mtj_technical_admin" sequence="10"/>
+    <!-- Retire the former nested catalog menu and its duplicate product entry on existing databases. -->
+    <record id="menu_mtj_catalog" model="ir.ui.menu">
+        <field name="name">Katalog Produk Lama</field>
+        <field name="active" eval="False"/>
+    </record>
+    <record id="menu_mtj_products" model="ir.ui.menu">
+        <field name="name">Produk Lama</field>
+        <field name="active" eval="False"/>
+    </record>
 </odoo>
