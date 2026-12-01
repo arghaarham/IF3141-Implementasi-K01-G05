@@ -64,6 +64,7 @@ class AccountAssignment(models.Model):
     @api.model
     def _user_values(self, values):
         user_values = {key: values[key] for key in ("name", "login", "active") if key in values}
+        user_values["lang"] = "id_ID"
         for key in ("name", "login"):
             if key in user_values:
                 user_values[key] = (user_values[key] or "").strip()
