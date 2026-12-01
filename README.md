@@ -91,6 +91,7 @@ pylint --rcfile=.pylintrc custom_addons/starter_cats
 - **Port 8069 terpakai**: ubah `ODOO_PORT` di `.env`, lalu `docker compose up -d`.
 - **Docker belum menyala**: jalankan Docker Desktop / daemon dulu.
 - **`variable is missing a value`**: `.env` belum dibuat atau belum diisi.
+- **`password authentication failed`** atau **`role "odoo" does not exist`** setelah mengganti `POSTGRES_USER`/`POSTGRES_PASSWORD`: nilai `.env` dipakai untuk inisialisasi volume PostgreSQL yang baru, tetapi tidak mengubah role pada volume yang sudah ada. Volume bersifat lokal per mesin dan tidak dibagikan ke kontributor lain. Periksa role dengan `docker compose exec -it db psql -U postgres -d postgres` lalu `\du`. Jika role `odoo` belum ada, jalankan `CREATE ROLE odoo LOGIN CREATEDB;`; jika sudah ada, jalankan `ALTER ROLE odoo LOGIN CREATEDB;`. Selanjutnya jalankan `\password odoo` dan masukkan nilai `POSTGRES_PASSWORD` dari `.env` pada prompt (nilai tidak tampil saat diketik). Keluar dengan `\q`, lalu jalankan ulang layanan. Cara ini mempertahankan volume dan database. Jangan gunakan `docker compose down -v` kecuali memang ingin menghapus semua data lokal.
 - **Skrip `.sh` error `Permission denied` atau `\r`**: jalankan `chmod +x scripts/*.sh`; pastikan file memakai LF (`.gitattributes` sudah mengaturnya, clone ulang bila perlu).
 - **Windows**: gunakan skrip `.cmd` dari Command Prompt, atau jalankan `.sh` di WSL.
 - **Modul tidak muncul di Apps**: aktifkan Developer Mode, lalu **Apps → Update Apps List**.
