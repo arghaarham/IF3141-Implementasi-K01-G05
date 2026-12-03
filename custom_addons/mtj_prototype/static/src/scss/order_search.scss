@@ -1,0 +1,100 @@
+.o_searchview_autocomplete .o_menu_item b:not(.fst-italic) {
+    color: #174ea6;
+    background-color: #e8f0fe;
+    border-radius: 0.2rem;
+    padding-inline: 0.2rem;
+}
+
+.mtj_order_process_status .badge,
+.o_list_view .o_data_cell .badge {
+    display: inline-block;
+    min-width: max-content;
+    padding: 0.35rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+}
+
+.mtj_order_process_status .o_field_widget {
+    padding-block: 0.2rem;
+}
+
+.mtj_product_reference_list .o_data_row {
+    height: 3.5rem;
+    border-bottom: 1px solid #e8edf3;
+}
+
+.mtj_product_reference_list .mtj_product_sku {
+    color: #174ea6;
+    font-weight: 700;
+}
+
+.mtj_product_reference_list .mtj_product_name,
+.mtj_account_assignment_list .mtj_account_name {
+    color: #243b53;
+    font-weight: 600;
+}
+
+.mtj_product_reference_list .mtj_product_uom {
+    color: #53657a;
+    font-weight: 600;
+}
+
+.mtj_account_assignment_list .o_data_row {
+    height: 3.25rem;
+    border-bottom: 1px solid #e8edf3;
+}
+
+.mtj_account_title {
+    margin-bottom: 1rem;
+}
+
+.mtj_account_title h1 {
+    color: #243b53;
+}
+
+.mtj_account_help {
+    border: 0;
+    border-left: 4px solid #4c8bf5;
+    border-radius: 0.5rem;
+    padding: 0.85rem 1rem;
+}
+
+.mtj_account_sections > .o_group {
+    padding: 1rem;
+    border: 1px solid #e8edf3;
+    border-radius: 0.65rem;
+    background: #fbfcfe;
+}
+
+.mtj_mapping_list .o_data_row {
+    height: 3.5rem;
+    border-bottom: 1px solid #e8edf3;
+}
+
+.mtj_mapping_form .oe_title h1 {
+    color: #243b53;
+}
+
+.mtj_mapping_form .alert-info {
+    max-width: 70rem;
+    border: 0;
+    border-left: 4px solid #4c8bf5;
+    border-radius: 0.5rem;
+}
+
+/* Make Odoo's standard save and discard controls easier to spot on mapping forms. */
+.o_action:has(.mtj_mapping_form) .o_control_panel .o_form_button_save,
+.o_action:has(.mtj_mapping_form) .o_control_panel .o_form_button_cancel {
+    min-height: 2.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: 0.4rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.o_action:has(.mtj_mapping_form) .o_control_panel .o_form_button_save {
+    box-shadow: 0 2px 5px rgba(23, 78, 166, 0.18);
+}
