@@ -106,3 +106,16 @@ class TestOrderSummaryUrl(HttpCase):
         denied = self.url_open(f"/report/html/{REPORT}/{order_001.id}")
         self.assertNotIn("Pelanggan Uji 001", denied.text)
         self.assertNotEqual(denied.status_code, 200)
+
+    def test_pdf_rendering_is_real_pdf(self):
+        recorder = self.env.ref("mtj_prototype.account_order_recorder").user_id
+        order_001 = self.env.ref("mtj_prototype.order_seed_uji_001")
+        order_003 = self.env.ref("mtj_prototype.order_seed_uji_003")
+        Report = self.env["ir.actions.report"].with_user(recorder).with_context(force_report_rendering=True)
+
+        pdf, report_type = Report._render_qweb_pdf(REPORT, order_001.ids)
+        self.assertEqual(report_type, "pdf")
+        self.assertTrue(pdf.startswith(b"%PDF-"))
+
+        with self.assertRaises(AccessError):
+            Report._render_qweb_pdf(REPORT, order_003.ids)

@@ -28,7 +28,7 @@ access_mtj_order_payment,mtj.order payment reviewer,model_mtj_order,group_mtj_pa
 access_mtj_order_fulfillment,mtj.order fulfillment,model_mtj_order,group_mtj_fulfillment,1,0,0,0
 access_mtj_order_reviewer,mtj.order order reviewer,model_mtj_order,group_mtj_reviewer_order,1,0,0,0
 access_mtj_order_admin,mtj.order admin,model_mtj_order,group_mtj_technical_admin,1,1,0,0
-access_mtj_order_line_recorder,mtj.order.line recorder,model_mtj_order_line,group_mtj_order_recorder,1,1,1,0
+access_mtj_order_line_recorder,mtj.order.line recorder,model_mtj_order_line,group_mtj_order_recorder,1,1,1,1
 access_mtj_order_line_payment,mtj.order.line payment reviewer,model_mtj_order_line,group_mtj_payment_reviewer,1,0,0,0
 access_mtj_order_line_fulfillment,mtj.order.line fulfillment,model_mtj_order_line,group_mtj_fulfillment,1,0,0,0
 access_mtj_order_line_reviewer,mtj.order.line order reviewer,model_mtj_order_line,group_mtj_reviewer_order,1,0,0,0

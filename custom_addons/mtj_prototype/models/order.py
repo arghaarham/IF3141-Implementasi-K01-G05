@@ -444,7 +444,15 @@ class OrderLine(models.Model):
         return success
 
     def unlink(self):
+        if not self.env.is_superuser():
+            user = self.env.user
+            for order in self.mapped("order_id"):
+                if not user.has_group(RECORDER_GROUP) or order.recorder_id != user:
+                    raise AccessError(_("Baris pesanan hanya dapat dihapus oleh Pencatat pesanan tersebut."))
         self._check_parent_changes()
+        for order in self.mapped("order_id"):
+            if order.order_state == "active" and not (order.line_ids - self):
+                raise ValidationError(_("Pesanan Aktif harus memiliki minimal satu barang."))
         snapshots = {order.id: order._invoice_snapshot() for order in self.mapped("order_id")}
         orders = self.mapped("order_id")
         result = super().unlink()

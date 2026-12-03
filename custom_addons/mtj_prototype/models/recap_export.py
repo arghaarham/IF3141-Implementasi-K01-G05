@@ -7,6 +7,7 @@ import pytz
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, ValidationError
+from odoo.tools.translate import _lt
 
 from .order_summary_report import REPORT_TZ, selection_label
 
@@ -21,14 +22,30 @@ RECAP_MODELS = {"order": "mtj.order", "stock": "mtj.stock.result"}
 SIMULATION_LABEL = "SIMULASI - data uji Toko Maju Jaya"
 
 ORDER_COLUMNS = [
-    "Nomor Pesanan", "Tanggal Dicatat", "Pelanggan Uji", "Rujukan WhatsApp", "Pencatat",
-    "Jumlah Baris", "Ongkir (Rp)", "Total (Rp)", "Status Pesanan", "Status Pembayaran",
-    "Tahap Pemenuhan",
+    _lt("Nomor Pesanan"), _lt("Tanggal Dicatat"), _lt("Pelanggan Uji"), _lt("Rujukan WhatsApp"),
+    _lt("Pencatat"), _lt("Jumlah Baris"), _lt("Ongkir (Rp)"), _lt("Total (Rp)"),
+    _lt("Status Pesanan"), _lt("Status Pembayaran"), _lt("Tahap Pemenuhan"),
 ]
 STOCK_COLUMNS = [
-    "Rujukan Sesi", "Sumber A", "Sumber B", "Waktu Acuan", "SKU", "Produk", "Satuan Acuan",
-    "Jumlah A", "Jumlah B", "Selisih", "Kategori", "Alasan", "Status Temuan",
+    _lt("Rujukan Sesi"), _lt("Sumber A"), _lt("Sumber B"), _lt("Waktu Acuan"), _lt("SKU"),
+    _lt("Produk"), _lt("Satuan Acuan"), _lt("Jumlah A"), _lt("Jumlah B"), _lt("Selisih"),
+    _lt("Kategori"), _lt("Alasan"), _lt("Status Temuan"),
 ]
+
+
+def order_columns():
+    return [str(column) for column in ORDER_COLUMNS]
+
+
+def stock_columns():
+    return [str(column) for column in STOCK_COLUMNS]
+
+
+def format_local(value):
+    if not value:
+        return ""
+    local = pytz.utc.localize(value).astimezone(pytz.timezone(REPORT_TZ))
+    return local.strftime("%d/%m/%Y %H:%M WIB")
 
 
 def _selection_of(model_name, field_name):
@@ -38,6 +55,58 @@ def _selection_of(model_name, field_name):
 def _number(value):
     value = float(value or 0)
     return str(int(value)) if value == int(value) else f"{value:g}"
+
+
+class Order(models.Model):
+    _inherit = "mtj.order"
+
+    mtj_line_count = fields.Integer(string="Jumlah Baris", compute="_compute_mtj_line_count")
+
+    @api.depends("line_ids")
+    def _compute_mtj_line_count(self):
+        for order in self:
+            order.mtj_line_count = len(order.line_ids)
+
+
+class StockResult(models.Model):
+    _inherit = "mtj.stock.result"
+
+    mtj_recap_source_a = fields.Char(string="Sumber A", compute="_compute_mtj_recap")
+    mtj_recap_source_b = fields.Char(string="Sumber B", compute="_compute_mtj_recap")
+    mtj_recap_reference_time = fields.Char(string="Waktu Acuan", compute="_compute_mtj_recap")
+    mtj_recap_qty_a = fields.Char(string="Jumlah A", compute="_compute_mtj_recap")
+    mtj_recap_qty_b = fields.Char(string="Jumlah B", compute="_compute_mtj_recap")
+    mtj_recap_diff = fields.Char(string="Selisih (Rekap)", compute="_compute_mtj_recap")
+    mtj_recap_followup_state = fields.Char(string="Status Temuan", compute="_compute_mtj_recap")
+
+    def _mtj_recap_quantity(self, side):
+        factor = self["factor_%s" % side]
+        line = self["line_%s_id" % side]
+        if self.is_comparable or factor > 0:
+            return _number(self["qty_%s_normalized" % side])
+        if line:
+            # Tidak dapat dinormalisasi: tampilkan nilai asli beserta satuan sumber
+            return "%s %s (asli)" % (_number(line.raw_qty), line.raw_uom)
+        return ""
+
+    @api.depends("session_id.dataset_ids", "category", "diff_display", "followup_ids.state",
+                 "qty_a_normalized", "qty_b_normalized", "factor_a", "factor_b", "is_comparable")
+    def _compute_mtj_recap(self):
+        for result in self:
+            datasets = result.session_id.dataset_ids
+            dataset_a = datasets.filtered(lambda d: d.side == "a")[:1]
+            dataset_b = datasets.filtered(lambda d: d.side == "b")[:1]
+            reference_time = format_local(dataset_a.reference_time)
+            if dataset_b and dataset_b.reference_time != dataset_a.reference_time:
+                reference_time = "A: %s; B: %s" % (reference_time, format_local(dataset_b.reference_time))
+            followup = result.followup_ids[:1]
+            result.mtj_recap_source_a = dataset_a.source_name or ""
+            result.mtj_recap_source_b = dataset_b.source_name or ""
+            result.mtj_recap_reference_time = reference_time
+            result.mtj_recap_qty_a = result._mtj_recap_quantity("a")
+            result.mtj_recap_qty_b = result._mtj_recap_quantity("b")
+            result.mtj_recap_diff = "" if result.category == "exception" else (result.diff_display or "")
+            result.mtj_recap_followup_state = selection_label(followup, "state") if followup else ""
 
 
 class RecapWizard(models.TransientModel):
@@ -122,11 +191,11 @@ class RecapWizard(models.TransientModel):
         self.ensure_one()
         self._check_recap_access()
         if self.recap_type == "order":
-            views = [(self.env.ref("mtj_prototype.view_mtj_order_tree_recorder").id, "tree"),
+            views = [(self.env.ref("mtj_prototype.view_mtj_order_recap_tree").id, "tree"),
                      (self.env.ref("mtj_prototype.view_mtj_order_form").id, "form")]
             name = _("Rekap Pesanan")
         else:
-            views = [(self.env.ref("mtj_prototype.view_mtj_stock_result_tree").id, "tree"),
+            views = [(self.env.ref("mtj_prototype.view_mtj_stock_result_recap_tree").id, "tree"),
                      (self.env.ref("mtj_prototype.view_mtj_stock_result_form").id, "form")]
             name = _("Rekap Persediaan")
         return {
@@ -162,12 +231,6 @@ class RecapWizard(models.TransientModel):
         }
 
     # Pembentukan CSV
-    def _format_local(self, value):
-        if not value:
-            return ""
-        local = pytz.utc.localize(value).astimezone(pytz.timezone(REPORT_TZ))
-        return local.strftime("%d/%m/%Y %H:%M WIB")
-
     def _filter_summary(self):
         self.ensure_one()
         parts = []
@@ -200,11 +263,11 @@ class RecapWizard(models.TransientModel):
         writer.writerow([_("Filter"), self._filter_summary()])
         writer.writerow([])
         if self.recap_type == "order":
-            writer.writerow(ORDER_COLUMNS)
+            writer.writerow(order_columns())
             for order in records:
                 writer.writerow(self._order_row(order))
         else:
-            writer.writerow(STOCK_COLUMNS)
+            writer.writerow(stock_columns())
             for result in records:
                 writer.writerow(self._stock_row(result))
         return buffer.getvalue().encode("utf-8-sig")
@@ -212,11 +275,11 @@ class RecapWizard(models.TransientModel):
     def _order_row(self, order):
         return [
             order.number,
-            self._format_local(order.create_date),
+            format_local(order.create_date),
             order.customer_name or "",
             order.wa_reference or "",
             order.recorder_id.name or "",
-            len(order.line_ids),
+            order.mtj_line_count,
             _number(order.shipping_fee),
             _number(order.total),
             selection_label(order, "order_state"),
@@ -224,36 +287,19 @@ class RecapWizard(models.TransientModel):
             selection_label(order, "fulfillment_stage"),
         ]
 
-    def _stock_quantity(self, result, side):
-        factor = result["factor_%s" % side]
-        line = result["line_%s_id" % side]
-        if result.is_comparable or factor > 0:
-            return _number(result["qty_%s_normalized" % side])
-        if line:
-            # Tidak dapat dinormalisasi: tampilkan nilai asli beserta satuan sumber
-            return "%s %s (asli)" % (_number(line.raw_qty), line.raw_uom)
-        return ""
-
     def _stock_row(self, result):
-        session = result.session_id
-        dataset_a = session.dataset_ids.filtered(lambda d: d.side == "a")[:1]
-        dataset_b = session.dataset_ids.filtered(lambda d: d.side == "b")[:1]
-        reference_time = self._format_local(dataset_a.reference_time)
-        if dataset_b and dataset_b.reference_time != dataset_a.reference_time:
-            reference_time = "A: %s; B: %s" % (reference_time, self._format_local(dataset_b.reference_time))
-        followup = result.followup_ids[:1]
         return [
-            session.name,
-            dataset_a.source_name or "",
-            dataset_b.source_name or "",
-            reference_time,
-            result.sku_display or result.product_id.sku or "",
-            result.product_id.name or "",
-            result.uom_ref_id.name or "",
-            self._stock_quantity(result, "a"),
-            self._stock_quantity(result, "b"),
-            "" if result.category == "exception" else (result.diff_display or ""),
+            result.session_id.name,
+            result.mtj_recap_source_a,
+            result.mtj_recap_source_b,
+            result.mtj_recap_reference_time,
+            result.sku_display or "",
+            result.product_id.display_name or "",
+            result.uom_ref_id.display_name or "",
+            result.mtj_recap_qty_a,
+            result.mtj_recap_qty_b,
+            result.mtj_recap_diff,
             selection_label(result, "category") if result.category else "",
             result.exception_reason or "",
-            selection_label(followup, "state") if followup else "",
+            result.mtj_recap_followup_state,
         ]

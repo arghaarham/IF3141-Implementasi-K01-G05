@@ -41,6 +41,53 @@
         </field>
     </record>
 
+    <record id="view_mtj_order_recap_tree" model="ir.ui.view">
+        <field name="name">mtj.order.recap.tree</field>
+        <field name="model">mtj.order</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <tree string="Rekap Pesanan" create="0" edit="0" delete="0">
+                <field name="number" string="Nomor Pesanan"/>
+                <field name="create_date" string="Tanggal Dicatat"/>
+                <field name="customer_name" string="Pelanggan Uji"/>
+                <field name="wa_reference" string="Rujukan WhatsApp"/>
+                <field name="recorder_id" string="Pencatat"/>
+                <field name="mtj_line_count" string="Jumlah Baris"/>
+                <field name="shipping_fee" string="Ongkir (Rp)"/>
+                <field name="total" string="Total (Rp)"/>
+                <field name="order_state" string="Status Pesanan"/>
+                <field name="payment_state" string="Status Pembayaran"/>
+                <field name="fulfillment_stage" string="Tahap Pemenuhan"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_mtj_stock_result_recap_tree" model="ir.ui.view">
+        <field name="name">mtj.stock.result.recap.tree</field>
+        <field name="model">mtj.stock.result</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <tree string="Rekap Persediaan" create="0" edit="0" delete="0"
+                  decoration-danger="category == 'discrepancy'"
+                  decoration-warning="category == 'exception'"
+                  decoration-success="category == 'match'">
+                <field name="session_id" string="Rujukan Sesi"/>
+                <field name="mtj_recap_source_a" string="Sumber A"/>
+                <field name="mtj_recap_source_b" string="Sumber B"/>
+                <field name="mtj_recap_reference_time" string="Waktu Acuan"/>
+                <field name="sku_display" string="SKU"/>
+                <field name="product_id" string="Produk"/>
+                <field name="uom_ref_id" string="Satuan Acuan"/>
+                <field name="mtj_recap_qty_a" string="Jumlah A"/>
+                <field name="mtj_recap_qty_b" string="Jumlah B"/>
+                <field name="mtj_recap_diff" string="Selisih"/>
+                <field name="category" string="Kategori"/>
+                <field name="exception_reason" string="Alasan"/>
+                <field name="mtj_recap_followup_state" string="Status Temuan"/>
+            </tree>
+        </field>
+    </record>
+
     <record id="action_mtj_recap_order" model="ir.actions.act_window">
         <field name="name">Rekap Pesanan</field>
         <field name="res_model">mtj.recap.wizard</field>

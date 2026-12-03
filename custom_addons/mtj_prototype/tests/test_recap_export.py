@@ -3,10 +3,12 @@ import csv
 import io
 import secrets
 
+from lxml import etree
+
 from odoo.exceptions import AccessError
 from odoo.tests import HttpCase, TransactionCase, tagged
 
-from odoo.addons.mtj_prototype.models.recap_export import ORDER_COLUMNS, STOCK_COLUMNS
+from odoo.addons.mtj_prototype.models.recap_export import order_columns, stock_columns
 
 
 def _parse_csv(raw):
@@ -64,7 +66,7 @@ class TestRecapExport(RecapMixin, TransactionCase):
         preamble, header, rows = _parse_csv(raw)
         self.assertEqual(len(rows), len(screen))
         self.assertEqual([row[0] for row in rows], numbers)
-        self.assertEqual(header, ORDER_COLUMNS)
+        self.assertEqual(header, order_columns())
         row_001 = rows[numbers.index("ORD-UJI-001")]
         self.assertEqual(row_001[5], "3")
         self.assertEqual(row_001[7], "240000")
@@ -83,7 +85,7 @@ class TestRecapExport(RecapMixin, TransactionCase):
         self.assertTrue(preamble[1][1].endswith("WIB"))
         self.assertIn(self.recorder.name, flat)
         self.assertIn("Status Pesanan: Aktif", flat)
-        self.assertEqual(header, ORDER_COLUMNS)
+        self.assertEqual(header, order_columns())
 
     def test_stock_reviewer_session_recap(self):
         wizard = self._wizard(self.stock_reviewer, recap_type="stock", session_id=self.stock_session.id)
@@ -94,7 +96,7 @@ class TestRecapExport(RecapMixin, TransactionCase):
 
         _attachment, raw = self._export(wizard)
         preamble, header, rows = _parse_csv(raw)
-        self.assertEqual(header, STOCK_COLUMNS)
+        self.assertEqual(header, stock_columns())
         self.assertEqual(len(rows), len(screen))
         self.assertTrue(all(row[0] == "SES-UJI-001" for row in rows))
         self.assertIn("Sesi: SES-UJI-001", " ".join(" ".join(row) for row in preamble))
@@ -132,6 +134,51 @@ class TestRecapExport(RecapMixin, TransactionCase):
             for recap_type in ("order", "stock"):
                 with self.subTest(user=user.login, recap_type=recap_type):
                     self._assert_denied(user, recap_type)
+
+    def _tree_columns(self, user, action):
+        """Judul kolom tree yang dibuka "Tampilkan Rekap", sesuai urutan tampil."""
+        tree_view_id = dict((mode, view_id) for view_id, mode in action["views"])["tree"]
+        Model = self.env[action["res_model"]].with_user(user)
+        arch = Model.get_view(tree_view_id, "tree")["arch"]
+        columns = []
+        for node in etree.fromstring(arch).iter("field"):
+            if node.get("column_invisible") in ("1", "True") or node.get("invisible") in ("1", "True"):
+                continue
+            columns.append(node.get("string") or Model._fields[node.get("name")].string)
+        return columns
+
+    def test_order_recap_tree_columns_match_csv_header(self):
+        wizard = self._wizard(self.recorder, recap_type="order", order_state="active")
+        action = wizard.action_show_recap()
+        default_tree = self.env["mtj.order"].get_view(view_type="tree")["id"]
+        self.assertNotEqual(dict((m, v) for v, m in action["views"])["tree"], default_tree)
+        _attachment, raw = self._export(wizard)
+        _preamble, header, rows = _parse_csv(raw)
+        self.assertEqual(self._tree_columns(self.recorder, action), header)
+        self.assertEqual(header, order_columns())
+        screen = self.env["mtj.order"].with_user(self.recorder).search(action["domain"])
+        order_001 = screen.filtered(lambda o: o.number == "ORD-UJI-001")
+        self.assertEqual(order_001.mtj_line_count, 3)
+        self.assertEqual(rows[screen.ids.index(order_001.id)][5], "3")
+
+    def test_stock_recap_tree_columns_match_csv_header(self):
+        wizard = self._wizard(self.stock_reviewer, recap_type="stock", session_id=self.stock_session.id)
+        action = wizard.action_show_recap()
+        default_tree = self.env["mtj.stock.result"].get_view(view_type="tree")["id"]
+        self.assertNotEqual(dict((m, v) for v, m in action["views"])["tree"], default_tree)
+        _attachment, raw = self._export(wizard)
+        _preamble, header, rows = _parse_csv(raw)
+        self.assertEqual(self._tree_columns(self.stock_reviewer, action), header)
+        self.assertEqual(header, stock_columns())
+        screen = self.env["mtj.stock.result"].with_user(self.stock_reviewer).search(action["domain"])
+        for result, row in zip(screen, rows):
+            self.assertEqual(row[1:4], [result.mtj_recap_source_a, result.mtj_recap_source_b,
+                                        result.mtj_recap_reference_time])
+            self.assertEqual(row[7:10], [result.mtj_recap_qty_a, result.mtj_recap_qty_b, result.mtj_recap_diff])
+            self.assertEqual(row[12], result.mtj_recap_followup_state)
+            if result.category == "exception":
+                self.assertEqual(result.mtj_recap_diff, "")
+                self.assertEqual(row[9], "")
 
     def test_order_reviewer_allowed(self):
         wizard = self._wizard(self.order_reviewer, recap_type="order")
