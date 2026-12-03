@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="product_neg_01" model="mtj.product">
+        <field name="sku">NEG-01</field>
+        <field name="name">Kancing Uji Negatif</field>
+        <field name="uom_id" ref="uom_pcs"/>
+        <field name="sample_price">1000</field>
+    </record>
+
+    <record id="stock_session_uji_001" model="mtj.stock.session">
+        <field name="name">SES-UJI-001</field>
+    </record>
+
+    <record id="stock_dataset_uji_001_a" model="mtj.stock.dataset">
+        <field name="session_id" ref="stock_session_uji_001"/>
+        <field name="side">a</field>
+        <field name="source_name">Ketoko sintetis</field>
+        <field name="source_type">ketoko</field>
+        <field name="reference_time">2026-11-08 03:00:00</field>
+        <field name="timezone">WIB</field>
+        <field name="scope">Gudang A (uji)</field>
+        <field name="quantity_type">Tersedia (uji)</field>
+    </record>
+    <record id="stock_line_uji_001_a_wb" model="mtj.stock.line">
+        <field name="dataset_id" ref="stock_dataset_uji_001_a"/>
+        <field name="raw_sku">WB-01</field>
+        <field name="raw_product_name">Webbing Uji</field>
+        <field name="raw_qty">10</field>
+        <field name="raw_uom">roll</field>
+        <field name="product_id" ref="product_wb_01"/>
+    </record>
+    <record id="stock_line_uji_001_a_bk" model="mtj.stock.line">
+        <field name="dataset_id" ref="stock_dataset_uji_001_a"/>
+        <field name="raw_sku">BK-01</field>
+        <field name="raw_product_name">Buckle Uji</field>
+        <field name="raw_qty">50</field>
+        <field name="raw_uom">pcs</field>
+        <field name="product_id" ref="product_bk_01"/>
+    </record>
+    <record id="stock_line_uji_001_a_neg" model="mtj.stock.line">
+        <field name="dataset_id" ref="stock_dataset_uji_001_a"/>
+        <field name="raw_sku">NEG-01</field>
+        <field name="raw_product_name">Kancing Uji Negatif</field>
+        <field name="raw_qty">4</field>
+        <field name="raw_uom">pcs</field>
+        <field name="product_id" ref="product_neg_01"/>
+    </record>
+    <record id="stock_line_uji_001_a_zp" model="mtj.stock.line">
+        <field name="dataset_id" ref="stock_dataset_uji_001_a"/>
+        <field name="raw_sku">ZP-01</field>
+        <field name="raw_product_name">Zipper Uji</field>
+        <field name="raw_qty">30</field>
+        <field name="raw_uom">pcs</field>
+        <field name="product_id" ref="product_zp_01"/>
+    </record>
+
+    <record id="stock_dataset_uji_001_b" model="mtj.stock.dataset">
+        <field name="session_id" ref="stock_session_uji_001"/>
+        <field name="side">b</field>
+        <field name="source_name">Marketplace sintetis</field>
+        <field name="source_type">marketplace</field>
+        <field name="reference_time">2026-11-08 03:00:00</field>
+        <field name="timezone">WIB</field>
+        <field name="scope">Gudang A (uji)</field>
+        <field name="quantity_type">Tersedia (uji)</field>
+    </record>
+    <record id="stock_line_uji_001_b_wb" model="mtj.stock.line">
+        <field name="dataset_id" ref="stock_dataset_uji_001_b"/>
+        <field name="raw_sku">WB-01</field>
+        <field name="raw_product_name">Webbing Uji</field>
+        <field name="raw_qty">8</field>
+        <field name="raw_uom">roll</field>
+        <field name="product_id" ref="product_wb_01"/>
+    </record>
+    <record id="stock_line_uji_001_b_bk" model="mtj.stock.line">
+        <field name="dataset_id" ref="stock_dataset_uji_001_b"/>
+        <field name="raw_sku">BK-01</field>
+        <field name="raw_product_name">Buckle Uji</field>
+        <field name="raw_qty">50</field>
+        <field name="raw_uom">pcs</field>
+        <field name="product_id" ref="product_bk_01"/>
+    </record>
+    <record id="stock_line_uji_001_b_neg" model="mtj.stock.line">
+        <field name="dataset_id" ref="stock_dataset_uji_001_b"/>
+        <field name="raw_sku">NEG-01</field>
+        <field name="raw_product_name">Kancing Uji Negatif</field>
+        <field name="raw_qty">7</field>
+        <field name="raw_uom">pcs</field>
+        <field name="product_id" ref="product_neg_01"/>
+    </record>
+    <record id="stock_line_uji_001_b_zp" model="mtj.stock.line">
+        <field name="dataset_id" ref="stock_dataset_uji_001_b"/>
+        <field name="raw_sku">ZP-01</field>
+        <field name="raw_product_name">Zipper Uji</field>
+        <field name="raw_qty">3</field>
+        <field name="raw_uom">pack</field>
+        <field name="product_id" ref="product_zp_01"/>
+    </record>
+
+    <function model="mtj.stock.session" name="_init_demo_session"/>
+</odoo>

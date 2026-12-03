@@ -11,10 +11,13 @@
         "security/groups.xml",
         "security/ir.model.access.csv",
         "security/account_rules.xml",
+        "security/stock_reconciliation_security.xml",
         "views/menus.xml",
         "views/account_assignment_views.xml",
         "views/master_data_views.xml",
+        "views/stock_reconciliation_views.xml",
         "data/test_accounts.xml",
         "data/master_data.xml",
+        "data/stock_demo.xml",
     ],
 }
