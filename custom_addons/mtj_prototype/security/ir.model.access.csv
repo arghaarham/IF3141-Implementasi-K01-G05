@@ -7,3 +7,20 @@ access_mtj_product_admin,mtj.product admin,model_mtj_product,group_mtj_technical
 access_mtj_mapping_stock,mtj.uom.mapping operator,model_mtj_uom_mapping,group_mtj_stock_operator,1,0,0,0
 access_mtj_mapping_reviewer,mtj.uom.mapping stock reviewer,model_mtj_uom_mapping,group_mtj_reviewer_stock,1,0,0,0
 access_mtj_mapping_admin,mtj.uom.mapping admin,model_mtj_uom_mapping,group_mtj_technical_admin,1,1,1,0
+access_mtj_audit_stock_operator,mtj.audit.event stock operator,model_mtj_audit_event,group_mtj_stock_operator,1,0,0,0
+access_mtj_audit_stock_reviewer,mtj.audit.event stock reviewer,model_mtj_audit_event,group_mtj_reviewer_stock,1,0,0,0
+access_mtj_stock_session_operator,mtj.stock.session operator,model_mtj_stock_session,group_mtj_stock_operator,1,1,1,0
+access_mtj_stock_session_reviewer,mtj.stock.session stock reviewer,model_mtj_stock_session,group_mtj_reviewer_stock,1,0,0,0
+access_mtj_stock_session_admin,mtj.stock.session admin,model_mtj_stock_session,group_mtj_technical_admin,1,0,0,0
+access_mtj_stock_dataset_operator,mtj.stock.dataset operator,model_mtj_stock_dataset,group_mtj_stock_operator,1,1,1,1
+access_mtj_stock_dataset_reviewer,mtj.stock.dataset stock reviewer,model_mtj_stock_dataset,group_mtj_reviewer_stock,1,0,0,0
+access_mtj_stock_dataset_admin,mtj.stock.dataset admin,model_mtj_stock_dataset,group_mtj_technical_admin,1,0,0,0
+access_mtj_stock_line_operator,mtj.stock.line operator,model_mtj_stock_line,group_mtj_stock_operator,1,1,1,1
+access_mtj_stock_line_reviewer,mtj.stock.line stock reviewer,model_mtj_stock_line,group_mtj_reviewer_stock,1,0,0,0
+access_mtj_stock_line_admin,mtj.stock.line admin,model_mtj_stock_line,group_mtj_technical_admin,1,0,0,0
+access_mtj_stock_result_operator,mtj.stock.result operator,model_mtj_stock_result,group_mtj_stock_operator,1,0,0,0
+access_mtj_stock_result_reviewer,mtj.stock.result stock reviewer,model_mtj_stock_result,group_mtj_reviewer_stock,1,0,0,0
+access_mtj_stock_result_admin,mtj.stock.result admin,model_mtj_stock_result,group_mtj_technical_admin,1,0,0,0
+access_mtj_stock_followup_operator,mtj.stock.followup operator,model_mtj_stock_followup,group_mtj_stock_operator,1,1,0,0
+access_mtj_stock_followup_reviewer,mtj.stock.followup stock reviewer,model_mtj_stock_followup,group_mtj_reviewer_stock,1,1,0,0
+access_mtj_stock_followup_admin,mtj.stock.followup admin,model_mtj_stock_followup,group_mtj_technical_admin,1,0,0,0
