@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mtj_audit_event_tree" model="ir.ui.view">
+        <field name="name">mtj.audit.event.tree</field>
+        <field name="model">mtj.audit.event</field>
+        <field name="arch" type="xml">
+            <tree create="false" edit="false" delete="false">
+                <field name="occurred_at"/>
+                <field name="scope"/>
+                <field name="res_name"/>
+                <field name="res_model" optional="hide"/>
+                <field name="action"/>
+                <field name="actor_id"/>
+                <field name="reason" optional="show"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_mtj_audit_event_form" model="ir.ui.view">
+        <field name="name">mtj.audit.event.form</field>
+        <field name="model">mtj.audit.event</field>
+        <field name="arch" type="xml">
+            <form create="false" edit="false" delete="false" duplicate="false">
+                <header>
+                    <button name="action_open_source" type="object" string="Buka Catatan Sumber"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="action" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Peristiwa">
+                            <field name="occurred_at" readonly="1"/>
+                            <field name="actor_id" readonly="1" options="{'no_open': True}"/>
+                            <field name="scope" readonly="1"/>
+                        </group>
+                        <group string="Catatan Sumber">
+                            <field name="res_name" readonly="1"/>
+                            <field name="res_model" readonly="1"/>
+                            <field name="res_id" readonly="1"/>
+                        </group>
+                    </group>
+                    <group string="Alasan">
+                        <field name="reason" nolabel="1" colspan="2" readonly="1"/>
+                    </group>
+                    <div class="row mt-3">
+                        <div class="col-lg-6">
+                            <h5>Nilai Sebelumnya</h5>
+                            <pre class="font-monospace border rounded p-2 bg-light"><field name="old_values_text" readonly="1"/></pre>
+                        </div>
+                        <div class="col-lg-6">
+                            <h5>Nilai Terbaru</h5>
+                            <pre class="font-monospace border rounded p-2 bg-light"><field name="new_values_text" readonly="1"/></pre>
+                        </div>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_mtj_audit_event_search" model="ir.ui.view">
+        <field name="name">mtj.audit.event.search</field>
+        <field name="model">mtj.audit.event</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="res_name"/>
+                <field name="action"/>
+                <field name="actor_id"/>
+                <field name="reason"/>
+                <filter name="scope_order" string="Pesanan" domain="[('scope', '=', 'order')]"/>
+                <filter name="scope_stock" string="Persediaan" domain="[('scope', '=', 'stock')]"/>
+                <filter name="scope_technical" string="Teknis" domain="[('scope', '=', 'technical')]"/>
+                <separator/>
+                <filter name="today" string="Hari ini"
+                        domain="[('occurred_at', '&gt;=', datetime.datetime.combine(context_today(), datetime.time(0, 0, 0)).to_utc().strftime('%Y-%m-%d %H:%M:%S'))]"/>
+                <filter name="last_7_days" string="7 hari terakhir"
+                        domain="[('occurred_at', '&gt;=', datetime.datetime.combine(context_today() - relativedelta(days=6), datetime.time(0, 0, 0)).to_utc().strftime('%Y-%m-%d %H:%M:%S'))]"/>
+                <group expand="0" string="Kelompokkan">
+                    <filter name="group_scope" string="Lingkup" context="{'group_by': 'scope'}"/>
+                    <filter name="group_model" string="Model Objek" context="{'group_by': 'res_model'}"/>
+                    <filter name="group_actor" string="Pelaku" context="{'group_by': 'actor_id'}"/>
+                    <filter name="group_day" string="Tanggal" context="{'group_by': 'occurred_at:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_mtj_audit_events" model="ir.actions.act_window">
+        <field name="name">Riwayat Perubahan</field>
+        <field name="res_model">mtj.audit.event</field>
+        <field name="view_mode">tree,form</field>
+        <field name="search_view_id" ref="view_mtj_audit_event_search"/>
+        <field name="view_ids" eval="[Command.clear(),
+            Command.create({'view_mode': 'tree', 'view_id': ref('view_mtj_audit_event_tree')}),
+            Command.create({'view_mode': 'form', 'view_id': ref('view_mtj_audit_event_form')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Belum ada riwayat perubahan pada lingkup Anda.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_mtj_reporting" name="Laporan" parent="menu_mtj_root"
+              groups="group_mtj_user" sequence="40"/>
+    <menuitem id="menu_mtj_audit" name="Riwayat Perubahan" parent="menu_mtj_reporting"
+              action="action_mtj_audit_events"
+              groups="group_mtj_reviewer,group_mtj_technical_admin" sequence="10"/>
+</odoo>

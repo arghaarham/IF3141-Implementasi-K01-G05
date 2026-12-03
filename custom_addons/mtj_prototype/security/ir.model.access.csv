@@ -21,3 +21,4 @@ access_mtj_order_line_admin,mtj.order.line admin,model_mtj_order_line,group_mtj_
 access_mtj_order_line_wizard_recorder,mtj.order.line.wizard recorder,model_mtj_order_line_wizard,group_mtj_order_recorder,1,1,1,1
 access_mtj_order_line_wizard_admin,mtj.order.line.wizard admin,model_mtj_order_line_wizard,group_mtj_technical_admin,1,1,1,1
 access_mtj_order_line_wizard_user,mtj.order.line.wizard workspace user,model_mtj_order_line_wizard,group_mtj_user,1,1,1,1
+access_mtj_audit_reviewer,mtj.audit.event reviewer,model_mtj_audit_event,group_mtj_reviewer,1,0,0,0
