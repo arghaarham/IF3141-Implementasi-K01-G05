@@ -75,8 +75,12 @@ class TestMasterData(TransactionCase):
         self.mapping.action_archive()
         self.assertFalse(stock_mappings._find_approved(*lookup))
 
-    def test_workspace_exposes_reference_menu_but_not_catalog_management(self):
+    def test_workspace_exposes_reference_and_admin_mapping_menu(self):
         menus = self.env["ir.ui.menu"].with_user(self.order_reviewer)._visible_menu_ids()
         self.assertIn(self.env.ref("mtj_prototype.menu_mtj_root").id, menus)
         self.assertIn(self.env.ref("mtj_prototype.menu_mtj_product_reference").id, menus)
-        self.assertNotIn(self.env.ref("mtj_prototype.menu_mtj_catalog").id, menus)
+        self.assertNotIn(self.env.ref("mtj_prototype.menu_mtj_mappings").id, menus)
+        self.assertFalse(self.env.ref("mtj_prototype.menu_mtj_catalog").active)
+        self.assertFalse(self.env.ref("mtj_prototype.menu_mtj_products").active)
+        admin_menus = self.env["ir.ui.menu"].with_user(self.admin)._visible_menu_ids()
+        self.assertIn(self.env.ref("mtj_prototype.menu_mtj_mappings").id, admin_menus)
