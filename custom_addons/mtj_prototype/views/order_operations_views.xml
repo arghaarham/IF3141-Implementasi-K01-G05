@@ -1,0 +1,252 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <record id="view_mtj_order_operations_tree" model="ir.ui.view">
+        <field name="name">mtj.order.operations.tree</field>
+        <field name="model">mtj.order</field>
+        <field name="arch" type="xml">
+            <tree create="0" edit="0" delete="0">
+                <field name="name" />
+                <field name="customer_name" />
+                <field name="bill_total" />
+                <field name="bill_version" />
+                <field name="order_state" />
+                <field name="payment_state" />
+                <field name="fulfillment_stage" />
+                <field name="payment_reviewer_id" optional="hide" />
+                <field name="fulfillment_user_id" />
+                <field name="write_date" />
+            </tree>
+        </field>
+    </record>
+    <record id="view_mtj_order_operations_form" model="ir.ui.view">
+        <field name="name">mtj.order.operations.form</field>
+        <field name="model">mtj.order</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <header>
+                    <button
+                        name="action_open_operation"
+                        type="object"
+                        string="Tindakan Pesanan"
+                        class="oe_highlight"
+                        groups="mtj_prototype.group_mtj_order_recorder,mtj_prototype.group_mtj_payment_reviewer,mtj_prototype.group_mtj_fulfillment,mtj_prototype.group_mtj_reviewer_order"
+                    />
+                    <button
+                        name="action_start_preparation"
+                        type="object"
+                        string="Mulai Penyiapan"
+                        groups="mtj_prototype.group_mtj_fulfillment"
+                        invisible="order_state != 'active' or fulfillment_stage != 'waiting'"
+                    />
+                    <button
+                        name="action_check_goods"
+                        type="object"
+                        string="Mulai Pemeriksaan Barang"
+                        groups="mtj_prototype.group_mtj_fulfillment"
+                        invisible="order_state != 'active' or fulfillment_stage != 'prepared'"
+                    />
+                    <button
+                        name="action_ready"
+                        type="object"
+                        string="Siap Diserahkan"
+                        groups="mtj_prototype.group_mtj_fulfillment"
+                        invisible="order_state != 'active' or fulfillment_stage != 'checked'"
+                    />
+                    <field name="fulfillment_stage" widget="statusbar" />
+                </header>
+                <sheet>
+                    <div class="alert alert-info" role="status">SIMULASI — pembayaran dan penyerahan diperiksa secara manual.</div>
+                    <h1>
+                        <field name="name" />
+                    </h1>
+                    <group>
+                        <group>
+                            <field name="customer_name" />
+                            <field name="bill_total" />
+                            <field name="bill_version" />
+                            <field name="order_state" />
+                            <field name="payment_state" />
+                            <field name="verified_bill_version" />
+                            <field name="verified_amount" />
+                            <field name="payment_received" />
+                            <field name="handover_reference" />
+                        </group>
+                        <group>
+                            <field name="recorder_id" />
+                            <field name="payment_reviewer_id" />
+                            <field name="fulfillment_user_id" />
+                            <field name="coordinator_id" />
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Pemeriksaan, Pemenuhan, dan Pengecualian">
+                            <field name="operation_ids">
+                                <tree create="0" edit="0" delete="0">
+                                    <field name="occurred_at" />
+                                    <field name="actor_id" />
+                                    <field name="kind" />
+                                    <field name="reference" />
+                                    <field name="amount" />
+                                    <field name="bill_version" />
+                                    <field name="result" />
+                                    <field name="request_type" />
+                                    <field name="decision" />
+                                    <field name="reason" />
+                                    <field name="follow_up" />
+                                </tree>
+                                <form create="0" edit="0" delete="0">
+                                    <group>
+                                        <field name="occurred_at" />
+                                        <field name="actor_id" />
+                                        <field name="kind" />
+                                        <field name="reference" />
+                                        <field name="amount" />
+                                        <field name="bill_version" />
+                                        <field name="result" />
+                                        <field name="request_type" />
+                                        <field name="request_id" />
+                                        <field name="decision" />
+                                        <field name="reason" />
+                                        <field name="follow_up" />
+                                        <field name="before_values" />
+                                        <field name="after_values" />
+                                    </group>
+                                </form>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_mtj_order_operations_search" model="ir.ui.view">
+        <field name="name">mtj.order.operations.search</field>
+        <field name="model">mtj.order</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" />
+                <filter name="active" string="Aktif" domain="[('order_state', '=', 'active')]" />
+                <filter
+                    name="delayed"
+                    string="Tertunda"
+                    domain="[('order_state', '=', 'delayed')]"
+                />
+                <filter
+                    name="review"
+                    string="Perlu Pemeriksaan"
+                    domain="[('payment_state', '=', 'review')]"
+                />
+                <filter
+                    name="verified"
+                    string="Pembayaran Terverifikasi"
+                    domain="[('payment_state', '=', 'verified')]"
+                />
+            </search>
+        </field>
+    </record>
+    <record id="view_mtj_order_operation_wizard" model="ir.ui.view">
+        <field name="name">mtj.order.operation.wizard.form</field>
+        <field name="model">mtj.order.operation.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Tindakan Pesanan">
+                <group>
+                    <field name="order_id" readonly="1" />
+                    <field name="operation" />
+                    <field
+                        name="bill_total"
+                        invisible="operation not in ['payment', 'reference']"
+                    />
+                    <field name="bill_version" force_save="1" invisible="operation != 'payment'" />
+                    <field
+                        name="reference"
+                        invisible="operation not in ['reference', 'payment', 'handover']"
+                        required="operation in ['reference', 'payment', 'handover']"
+                    />
+                    <field name="amount" invisible="operation != 'payment'" />
+                    <field
+                        name="result"
+                        invisible="operation != 'payment'"
+                        required="operation == 'payment'"
+                    />
+                    <field
+                        name="request_type"
+                        invisible="operation != 'request'"
+                        required="operation == 'request'"
+                    />
+                    <field
+                        name="request_id"
+                        invisible="operation != 'decision'"
+                        required="operation == 'decision'"
+                        options="{'no_create': True}"
+                    />
+                    <field
+                        name="decision"
+                        invisible="operation != 'decision'"
+                        required="operation == 'decision'"
+                    />
+                    <field
+                        name="reason"
+                        invisible="operation in ['reference', 'handover']"
+                        required="operation in ['request', 'decision']"
+                    />
+                    <field name="follow_up" invisible="operation != 'decision'" />
+                </group>
+                <footer>
+                    <button
+                        name="action_confirm"
+                        type="object"
+                        string="Simpan Tindakan"
+                        class="btn-primary"
+                    />
+                    <button string="Batal" special="cancel" class="btn-secondary" />
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_mtj_payment" model="ir.actions.act_window">
+        <field name="name">Pemeriksaan Pembayaran (P-05)</field>
+        <field name="res_model">mtj.order</field>
+        <field name="view_mode">tree,form</field>
+        <field name="view_id" ref="view_mtj_order_operations_tree" />
+        <field name="search_view_id" ref="view_mtj_order_operations_search" />
+    </record>
+    <record id="action_mtj_fulfillment" model="ir.actions.act_window">
+        <field name="name">Antrean Pemenuhan (P-06)</field>
+        <field name="res_model">mtj.order</field>
+        <field name="view_mode">tree,form</field>
+        <field name="view_id" ref="view_mtj_order_operations_tree" />
+        <field name="search_view_id" ref="view_mtj_order_operations_search" />
+        <field name="domain">[('order_state', 'in', ['active', 'delayed'])]</field>
+    </record>
+    <record id="action_mtj_exception" model="ir.actions.act_window">
+        <field name="name">Peninjauan Pesanan (P-07 / Pesanan P-11)</field>
+        <field name="res_model">mtj.order</field>
+        <field name="view_mode">tree,form</field>
+        <field name="view_id" ref="view_mtj_order_operations_tree" />
+        <field name="search_view_id" ref="view_mtj_order_operations_search" />
+    </record>
+    <menuitem
+        id="menu_mtj_payment"
+        name="Pemeriksaan Pembayaran"
+        parent="menu_mtj_root"
+        action="action_mtj_payment"
+        groups="group_mtj_payment_reviewer"
+        sequence="30"
+    />
+    <menuitem
+        id="menu_mtj_fulfillment"
+        name="Antrean Pemenuhan"
+        parent="menu_mtj_root"
+        action="action_mtj_fulfillment"
+        groups="group_mtj_fulfillment"
+        sequence="31"
+    />
+    <menuitem
+        id="menu_mtj_exception"
+        name="Peninjauan Pesanan"
+        parent="menu_mtj_root"
+        action="action_mtj_exception"
+        groups="group_mtj_order_recorder,group_mtj_reviewer_order"
+        sequence="32"
+    />
+</odoo>

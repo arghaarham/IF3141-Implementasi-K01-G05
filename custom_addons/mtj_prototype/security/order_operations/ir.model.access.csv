@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_mtj_order_ops_read,mtj.order operations read,model_mtj_order,group_mtj_user,1,0,0,0
+access_mtj_order_operation_read,mtj.order.operation read,model_mtj_order_operation,group_mtj_user,1,0,0,0
+access_mtj_order_wizard_recorder,mtj.order wizard recorder,model_mtj_order_operation_wizard,group_mtj_order_recorder,1,1,1,1
+access_mtj_order_wizard_payment,mtj.order wizard payment,model_mtj_order_operation_wizard,group_mtj_payment_reviewer,1,1,1,1
+access_mtj_order_wizard_fulfillment,mtj.order wizard fulfillment,model_mtj_order_operation_wizard,group_mtj_fulfillment,1,1,1,1
+access_mtj_order_wizard_reviewer,mtj.order wizard reviewer,model_mtj_order_operation_wizard,group_mtj_reviewer_order,1,1,1,1
