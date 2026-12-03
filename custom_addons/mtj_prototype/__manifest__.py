@@ -31,6 +31,7 @@
         "data/order_sequence.xml",
         "data/test_accounts.xml",
         "data/master_data.xml",
+        "data/order_seed.xml",
         "data/stock_demo.xml",
     ],
     "demo": [],

@@ -106,6 +106,5 @@
         <field name="context">{'default_active': True}</field>
     </record>
 
-    <menuitem id="menu_mtj_accounts" name="Akun dan Penugasan" parent="menu_mtj_root"
-              action="action_mtj_accounts" groups="group_mtj_technical_admin" sequence="30"/>
+    <menuitem id="menu_mtj_accounts" name="Akun dan Penugasan" parent="menu_mtj_root" action="action_mtj_accounts" groups="group_mtj_technical_admin" sequence="60"/>
 </odoo>

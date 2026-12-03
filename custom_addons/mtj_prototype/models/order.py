@@ -67,12 +67,33 @@ class Order(models.Model):
     invoice_change_approval_note = fields.Text(string="Catatan Koordinator Tagihan", readonly=True, copy=False)
     invoice_change_approved_by = fields.Many2one("res.users", readonly=True, copy=False, ondelete="restrict")
     invoice_change_approved_at = fields.Datetime(readonly=True, copy=False)
+    
+    mtj_can_edit_invoice = fields.Boolean(compute="_compute_mtj_permissions")
+    mtj_can_edit_assignment = fields.Boolean(compute="_compute_mtj_permissions")
+    mtj_invoice_approval_pending = fields.Boolean(compute="_compute_mtj_permissions")
 
     _sql_constraints = [
         ("number_unique", "UNIQUE(number)", "Nomor pesanan sudah digunakan."),
         ("request_key_unique", "UNIQUE(request_key)", "Kunci permintaan sudah digunakan."),
         ("request_key_nonempty", "CHECK(request_key <> '')", "Kunci permintaan wajib diisi."),
     ]
+
+    @api.depends_context("uid")
+    @api.depends("recorder_id", "order_state", "fulfillment_stage", "invoice_version",
+                 "invoice_change_approved_version")
+    def _compute_mtj_permissions(self):
+        user = self.env.user
+        is_recorder = user.has_group(RECORDER_GROUP)
+        is_admin = user.has_group(ADMIN_GROUP)
+        for order in self:
+            own = is_recorder and order.recorder_id == user
+            order.mtj_can_edit_invoice = own and order.order_state in ("draft", "active")
+            order.mtj_can_edit_assignment = (own or is_admin) and order.order_state not in ("cancelled", "done")
+            order.mtj_invoice_approval_pending = (
+                order.order_state == "active"
+                and order.fulfillment_stage in ("prepared", "checked", "ready")
+                and order.invoice_change_approved_version != order.invoice_version
+            )
 
     @api.depends("line_ids.quantity", "line_ids.unit_price", "shipping_fee")
     def _compute_amounts(self):
@@ -245,13 +266,21 @@ class Order(models.Model):
             if self.invoice_change_approved_version != self.invoice_version or not self.invoice_change_approval_note:
                 raise ValidationError(_("Perubahan tagihan setelah penyiapan dimulai memerlukan catatan Koordinator Pesanan."))
 
-    def action_approve_invoice_change(self, note):
-        """Person3 integration point: authorize one invoice edit after preparation starts."""
+    def action_approve_invoice_change(self, note=None):
         self.ensure_one()
         if not self.env.is_superuser() and not self.env.user.has_group(ORDER_REVIEWER_GROUP):
             raise AccessError(_("Persetujuan perubahan tagihan memerlukan Koordinator atau Peninjau lingkup Pesanan."))
         self.check_access_rights("read")
         self.check_access_rule("read")
+        if note is None:
+            return {
+                "type": "ir.actions.act_window",
+                "name": _("Setujui Perubahan Tagihan"),
+                "res_model": "mtj.order.invoice.approval.wizard",
+                "view_mode": "form",
+                "target": "new",
+                "context": {"default_order_id": self.id},
+            }
         note = (note or "").strip()
         if not note:
             raise ValidationError(_("Catatan Koordinator wajib diisi."))

@@ -110,8 +110,8 @@
                                         <field name="decision" />
                                         <field name="reason" />
                                         <field name="follow_up" />
-                                        <field name="before_values" />
-                                        <field name="after_values" />
+                                        <field name="before_values_text" />
+                                        <field name="after_values_text" />
                                     </group>
                                 </form>
                             </field>
@@ -270,7 +270,7 @@
         parent="menu_mtj_root"
         action="action_mtj_payment"
         groups="group_mtj_payment_reviewer"
-        sequence="30"
+        sequence="11"
     />
     <menuitem
         id="menu_mtj_fulfillment"
@@ -278,14 +278,36 @@
         parent="menu_mtj_root"
         action="action_mtj_fulfillment"
         groups="group_mtj_fulfillment"
-        sequence="31"
+        sequence="12"
     />
     <menuitem
         id="menu_mtj_exception"
         name="Peninjauan Pesanan"
         parent="menu_mtj_root"
         action="action_mtj_exception"
-        groups="group_mtj_order_recorder,group_mtj_reviewer_order"
-        sequence="32"
+        groups="group_mtj_reviewer_order"
+        sequence="13"
     />
+    <record id="view_mtj_order_invoice_approval_wizard" model="ir.ui.view">
+        <field name="name">mtj.order.invoice.approval.wizard.form</field>
+        <field name="model">mtj.order.invoice.approval.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Setujui Perubahan Tagihan">
+                <p class="text-muted">
+                    Persetujuan berlaku untuk satu perubahan tagihan pada versi yang sedang berjalan.
+                    Setelah tagihan diubah, pembayaran kembali ke Perlu pemeriksaan.
+                </p>
+                <group>
+                    <field name="order_id" />
+                    <field name="invoice_version" />
+                    <field name="fulfillment_stage" />
+                    <field name="note" placeholder="Contoh: Ongkir berubah karena alamat kirim diperbarui." />
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Setujui" class="btn-primary" />
+                    <button string="Batal" special="cancel" class="btn-secondary" />
+                </footer>
+            </form>
+        </field>
+    </record>
 </odoo>

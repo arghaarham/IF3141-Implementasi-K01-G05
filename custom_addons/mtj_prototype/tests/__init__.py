@@ -5,3 +5,4 @@ from . import test_stock_reconciliation
 from . import test_order_operations
 from . import test_order
 from . import test_audit_history
+from . import test_order_seed

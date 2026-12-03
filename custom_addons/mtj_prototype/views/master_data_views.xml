@@ -220,10 +220,8 @@
         <field name="domain">[('active', '=', True)]</field>
     </record>
 
-    <menuitem id="menu_mtj_product_reference" name="Referensi Produk" parent="menu_mtj_root"
-              action="action_mtj_product_reference" groups="group_mtj_user" sequence="5"/>
-    <menuitem id="menu_mtj_mappings" name="Pemetaan Satuan" parent="menu_mtj_root"
-              action="action_mtj_mappings" groups="group_mtj_technical_admin" sequence="10"/>
+    <menuitem id="menu_mtj_product_reference" name="Referensi Produk" parent="menu_mtj_root" action="action_mtj_product_reference" groups="group_mtj_user" sequence="50"/>
+    <menuitem id="menu_mtj_mappings" name="Pemetaan Satuan" parent="menu_mtj_root" action="action_mtj_mappings" groups="group_mtj_technical_admin" sequence="51"/>
     <!-- Retire the former nested catalog menu and its duplicate product entry on existing databases. -->
     <record id="menu_mtj_catalog" model="ir.ui.menu">
         <field name="name">Katalog Produk Lama</field>

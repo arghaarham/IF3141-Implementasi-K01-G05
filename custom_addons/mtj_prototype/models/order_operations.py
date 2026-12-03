@@ -1,3 +1,4 @@
+import json
 from math import isfinite
 
 from odoo import _, api, fields, models
@@ -461,6 +462,22 @@ class OrderOperation(models.Model):
     follow_up = fields.Text(string="Tindak Lanjut Pembayaran")
     before_values = fields.Json(string="Keadaan Sebelumnya")
     after_values = fields.Json(string="Keadaan Terbaru")
+    before_values_text = fields.Text(
+        string="Keadaan Sebelumnya (JSON)", compute="_compute_values_text"
+    )
+    after_values_text = fields.Text(
+        string="Keadaan Terbaru (JSON)", compute="_compute_values_text"
+    )
+
+    @api.depends("before_values", "after_values")
+    def _compute_values_text(self):
+        for event in self:
+            event.before_values_text = json.dumps(
+                event.before_values or {}, indent=2, ensure_ascii=False, sort_keys=True
+            )
+            event.after_values_text = json.dumps(
+                event.after_values or {}, indent=2, ensure_ascii=False, sort_keys=True
+            )
 
     @api.depends("order_id.number", "kind", "request_type", "reason")
     def _compute_name(self):

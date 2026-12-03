@@ -106,3 +106,20 @@ class OrderOperationWizard(models.TransientModel):
         else:
             raise ValidationError(_("Pilih tindakan yang sah."))
         return {"type": "ir.actions.act_window_close"}
+
+
+class OrderInvoiceApprovalWizard(models.TransientModel):
+    _name = "mtj.order.invoice.approval.wizard"
+    _description = "Persetujuan Perubahan Tagihan"
+
+    order_id = fields.Many2one(
+        "mtj.order", string="Pesanan", required=True, readonly=True, ondelete="cascade"
+    )
+    invoice_version = fields.Integer(related="order_id.invoice_version", string="Versi Tagihan")
+    fulfillment_stage = fields.Selection(related="order_id.fulfillment_stage")
+    note = fields.Text(string="Catatan Koordinator", required=True)
+
+    def action_confirm(self):
+        self.ensure_one()
+        self.order_id.action_approve_invoice_change(self.note or "")
+        return {"type": "ir.actions.act_window_close"}

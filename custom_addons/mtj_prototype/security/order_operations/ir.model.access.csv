@@ -8,3 +8,4 @@ access_mtj_order_wizard_recorder,mtj.order wizard recorder,model_mtj_order_opera
 access_mtj_order_wizard_payment,mtj.order wizard payment,model_mtj_order_operation_wizard,group_mtj_payment_reviewer,1,1,1,1
 access_mtj_order_wizard_fulfillment,mtj.order wizard fulfillment,model_mtj_order_operation_wizard,group_mtj_fulfillment,1,1,1,1
 access_mtj_order_wizard_reviewer,mtj.order wizard reviewer,model_mtj_order_operation_wizard,group_mtj_reviewer_order,1,1,1,1
+access_mtj_invoice_approval_wizard_reviewer,mtj.order.invoice.approval.wizard reviewer,model_mtj_order_invoice_approval_wizard,group_mtj_reviewer_order,1,1,1,1

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Akun pesanan tim lain untuk uji penolakan lingkup (ORD-UJI-003) -->
+        <record id="account_order_recorder_other" model="mtj.account.assignment">
+            <field name="name">Pencatat Pesanan Uji Lain</field>
+            <field name="login">mtj.pencatat.lain</field>
+            <field name="role">a01</field>
+            <field name="scope">order</field>
+        </record>
+        <record id="account_payment_reviewer_other" model="mtj.account.assignment">
+            <field name="name">Pemeriksa Pembayaran Uji Lain</field>
+            <field name="login">mtj.pembayaran.lain</field>
+            <field name="role">a02</field>
+            <field name="scope">order</field>
+        </record>
+        <record id="account_fulfillment_other" model="mtj.account.assignment">
+            <field name="name">Petugas Pemenuhan Uji Lain</field>
+            <field name="login">mtj.pemenuhan.lain</field>
+            <field name="role">a03</field>
+            <field name="scope">order</field>
+        </record>
+
+        <!-- ORD-UJI-001: subtotal Rp230.000 + ongkir Rp10.000 = Rp240.000 -->
+        <record id="order_seed_uji_001" model="mtj.order">
+            <field name="number">ORD-UJI-001</field>
+            <field name="request_key">SEED-ORD-UJI-001</field>
+            <field name="customer_name">Pelanggan Uji 001</field>
+            <field name="wa_reference">WA-UJI-001</field>
+            <field name="shipping_fee">10000</field>
+            <field name="recorder_id" search="[('login', '=', 'mtj.pencatat')]"/>
+            <field name="payment_reviewer_id" search="[('login', '=', 'mtj.pembayaran')]"/>
+            <field name="fulfillment_user_id" search="[('login', '=', 'mtj.pemenuhan')]"/>
+            <field name="coordinator_id" search="[('login', '=', 'mtj.peninjau.pesanan')]"/>
+            <field name="line_ids" eval="[
+                Command.create({'product_id': ref('product_wb_01'), 'quantity': 2, 'unit_price': 100000}),
+                Command.create({'product_id': ref('product_bk_01'), 'quantity': 6, 'unit_price': 2500}),
+                Command.create({'product_id': ref('product_zp_01'), 'quantity': 3, 'unit_price': 5000}),
+            ]"/>
+        </record>
+
+        <!-- ORD-UJI-002: diaktifkan lalu ditunda untuk uji penahanan -->
+        <record id="order_seed_uji_002" model="mtj.order">
+            <field name="number">ORD-UJI-002</field>
+            <field name="request_key">SEED-ORD-UJI-002</field>
+            <field name="customer_name">Pelanggan Uji 002</field>
+            <field name="wa_reference">WA-UJI-002</field>
+            <field name="shipping_fee">10000</field>
+            <field name="recorder_id" search="[('login', '=', 'mtj.pencatat')]"/>
+            <field name="payment_reviewer_id" search="[('login', '=', 'mtj.pembayaran')]"/>
+            <field name="fulfillment_user_id" search="[('login', '=', 'mtj.pemenuhan')]"/>
+            <field name="coordinator_id" search="[('login', '=', 'mtj.peninjau.pesanan')]"/>
+            <field name="line_ids" eval="[
+                Command.create({'product_id': ref('product_zp_01'), 'quantity': 3, 'unit_price': 5000}),
+            ]"/>
+        </record>
+
+        <!-- ORD-UJI-003: pencatat dan petugas di luar lingkup akun demo utama -->
+        <record id="order_seed_uji_003" model="mtj.order">
+            <field name="number">ORD-UJI-003</field>
+            <field name="request_key">SEED-ORD-UJI-003</field>
+            <field name="customer_name">Pelanggan Uji 003</field>
+            <field name="wa_reference">WA-UJI-003</field>
+            <field name="shipping_fee">10000</field>
+            <field name="recorder_id" search="[('login', '=', 'mtj.pencatat.lain')]"/>
+            <field name="payment_reviewer_id" search="[('login', '=', 'mtj.pembayaran.lain')]"/>
+            <field name="fulfillment_user_id" search="[('login', '=', 'mtj.pemenuhan.lain')]"/>
+            <field name="line_ids" eval="[
+                Command.create({'product_id': ref('product_bk_01'), 'quantity': 4, 'unit_price': 2500}),
+            ]"/>
+        </record>
+    </data>
+
+    <function model="mtj.order" name="_mtj_prepare_seed_orders"/>
+</odoo>

@@ -39,9 +39,11 @@ class TestAuditHistory(TransactionCase):
 
     @classmethod
     def _synthetic_event(cls, res_model, scope, action):
+        # ID yang pasti belum dipakai: data seed (misalnya ORD-UJI-001) dapat memakai ID 1
+        missing_id = (cls.env[res_model].sudo().search([], order="id desc", limit=1).id or 0) + 1000
         return cls.Audit.sudo().create({
             "res_model": res_model,
-            "res_id": 1,
+            "res_id": missing_id,
             "actor_id": cls.order_reviewer.id,
             "occurred_at": fields.Datetime.now(),
             "action": action,
