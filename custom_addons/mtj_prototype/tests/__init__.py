@@ -10,3 +10,4 @@ from . import test_order_summary
 from . import test_recap_export
 from . import test_order_line_delete
 from . import test_ui_guards
+from . import test_company_branding
