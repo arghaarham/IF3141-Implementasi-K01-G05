@@ -88,6 +88,8 @@ class TestAuditHistory(TransactionCase):
     def test_operational_roles_cannot_read_history_or_see_menu(self):
         audit_menu = self.env.ref("mtj_prototype.menu_mtj_audit")
         reporting_menu = self.env.ref("mtj_prototype.menu_mtj_reporting")
+        recap_order_menu = self.env.ref("mtj_prototype.menu_mtj_recap_order")
+        recorder = self.env.ref("mtj_prototype.account_order_recorder").user_id
         Menu = self.env["ir.ui.menu"]
         for user in self.operational_users:
             with self.assertRaises(AccessError):
@@ -96,7 +98,10 @@ class TestAuditHistory(TransactionCase):
                 self.order_event.with_user(user).read(["action"])
             visible_menus = Menu.with_user(user)._visible_menu_ids()
             self.assertNotIn(audit_menu.id, visible_menus)
-            self.assertNotIn(reporting_menu.id, visible_menus)
+            if user == recorder:
+                self.assertIn(recap_order_menu.id, visible_menus)
+            else:
+                self.assertNotIn(reporting_menu.id, visible_menus)
         for user in self.admin | self.order_reviewer | self.stock_reviewer:
             self.assertIn(audit_menu.id, Menu.with_user(user)._visible_menu_ids())
 

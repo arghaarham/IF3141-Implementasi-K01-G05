@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mtj_recap_wizard_form" model="ir.ui.view">
+        <field name="name">mtj.recap.wizard.form</field>
+        <field name="model">mtj.recap.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Rekap dan Ekspor">
+                <div class="alert alert-warning" role="alert">
+                    SIMULASI — rekap dan berkas ekspor hanya berisi data uji dalam lingkup akun Anda.
+                </div>
+                <group>
+                    <field name="recap_type" readonly="1"/>
+                </group>
+                <group string="Filter Pesanan" invisible="recap_type != 'order'">
+                    <group>
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                        <field name="recorder_id" options="{'no_create': True, 'no_open': True}"/>
+                    </group>
+                    <group>
+                        <field name="order_state"/>
+                        <field name="payment_state"/>
+                        <field name="fulfillment_stage"/>
+                    </group>
+                </group>
+                <group string="Filter Persediaan" invisible="recap_type != 'stock'">
+                    <group>
+                        <field name="session_id" options="{'no_create': True, 'no_open': True}"/>
+                    </group>
+                    <group>
+                        <field name="category"/>
+                        <field name="followup_state"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_show_recap" type="object" string="Tampilkan Rekap" class="btn-primary"/>
+                    <button name="action_download_csv" type="object" string="Unduh CSV" class="btn-secondary"/>
+                    <button string="Batal" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_mtj_recap_order" model="ir.actions.act_window">
+        <field name="name">Rekap Pesanan</field>
+        <field name="res_model">mtj.recap.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_mtj_recap_wizard_form"/>
+        <field name="target">new</field>
+        <field name="context">{'default_recap_type': 'order'}</field>
+    </record>
+
+    <record id="action_mtj_recap_stock" model="ir.actions.act_window">
+        <field name="name">Rekap Persediaan</field>
+        <field name="res_model">mtj.recap.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_mtj_recap_wizard_form"/>
+        <field name="target">new</field>
+        <field name="context">{'default_recap_type': 'stock'}</field>
+    </record>
+
+    <menuitem id="menu_mtj_recap_order" name="Rekap Pesanan" parent="menu_mtj_reporting" action="action_mtj_recap_order" groups="group_mtj_order_recorder,group_mtj_reviewer_order" sequence="20"/>
+    <menuitem id="menu_mtj_recap_stock" name="Rekap Persediaan" parent="menu_mtj_reporting" action="action_mtj_recap_stock" groups="group_mtj_reviewer_stock" sequence="30"/>
+</odoo>

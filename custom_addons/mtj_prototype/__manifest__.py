@@ -33,6 +33,8 @@
         "data/master_data.xml",
         "data/order_seed.xml",
         "data/stock_demo.xml",
+        "report/order_summary_report.xml",
+        "views/recap_export_views.xml",
     ],
     "demo": [],
 }

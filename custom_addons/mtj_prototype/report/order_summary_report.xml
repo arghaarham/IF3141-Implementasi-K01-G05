@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_mtj_order_summary" model="ir.actions.report">
+        <field name="name">Ringkasan Simulasi</field>
+        <field name="model">mtj.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">mtj_prototype.report_mtj_order_summary</field>
+        <field name="report_file">mtj_prototype.report_mtj_order_summary</field>
+        <field name="print_report_name">'Ringkasan Simulasi - %s' % object.number</field>
+        <field name="binding_model_id" ref="model_mtj_order"/>
+        <field name="binding_type">report</field>
+        <field name="groups_id" eval="[Command.set([ref('group_mtj_order_recorder'), ref('group_mtj_reviewer_order')])]"/>
+    </record>
+
+    <template id="report_mtj_order_summary_document">
+        <t t-call="web.external_layout">
+            <div class="page">
+                <div class="mtj-simulation-banner"
+                     style="border: 3px solid #b00020; color: #b00020; padding: 10px; margin-bottom: 16px; text-align: center; font-size: 20px; font-weight: bold;">
+                    SIMULASI — Data uji, bukan dokumen transaksi resmi
+                </div>
+
+                <h2>Ringkasan Pesanan <span t-field="doc.number"/></h2>
+
+                <table class="table table-sm table-borderless mt-3 mb-3">
+                    <tr>
+                        <td style="width: 30%;"><strong>Nomor Pesanan</strong></td>
+                        <td><span t-esc="doc.number"/></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Waktu Pembuatan Ringkasan</strong></td>
+                        <td><span t-esc="generated_at"/></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Pencatat</strong></td>
+                        <td><span t-esc="doc.recorder_id.name"/></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Pelanggan Uji</strong></td>
+                        <td><span t-esc="doc.customer_name or '-'"/></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Rujukan WhatsApp</strong></td>
+                        <td><span t-esc="doc.wa_reference or '-'"/></td>
+                    </tr>
+                </table>
+
+                <table class="table table-sm o_main_table">
+                    <thead>
+                        <tr>
+                            <th>SKU</th>
+                            <th>Nama Produk</th>
+                            <th>Varian</th>
+                            <th class="text-end">Kuantitas</th>
+                            <th>Satuan</th>
+                            <th class="text-end">Harga Satuan</th>
+                            <th class="text-end">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="doc.line_ids" t-as="line" class="mtj-summary-line">
+                            <td><span t-esc="line.sku_snapshot or line.product_id.sku"/></td>
+                            <td><span t-esc="line.product_name_snapshot or line.product_id.name"/></td>
+                            <td><span t-esc="line.product_id.variant or '-'"/></td>
+                            <td class="text-end"><span t-esc="format_quantity(line.quantity)"/></td>
+                            <td><span t-esc="line.uom_name_snapshot or line.uom_id.name"/></td>
+                            <td class="text-end"><span t-esc="format_rupiah(line.unit_price)"/></td>
+                            <td class="text-end"><span t-esc="format_rupiah(line.subtotal)"/></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="row">
+                    <div class="col-6">
+                        <table class="table table-sm">
+                            <tr>
+                                <td><strong>Status Pesanan</strong></td>
+                                <td><span t-esc="selection_label(doc, 'order_state')"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Status Pembayaran</strong></td>
+                                <td><span t-esc="selection_label(doc, 'payment_state')"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Tahap Pemenuhan</strong></td>
+                                <td><span t-esc="selection_label(doc, 'fulfillment_stage')"/></td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-6">
+                        <table class="table table-sm">
+                            <tr>
+                                <td><strong>Subtotal Barang</strong></td>
+                                <td class="text-end"><span t-esc="format_rupiah(doc.subtotal)"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Ongkir</strong></td>
+                                <td class="text-end"><span t-esc="format_rupiah(doc.shipping_fee)"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Total</strong></td>
+                                <td class="text-end"><strong class="mtj-summary-total" t-esc="format_rupiah(doc.total)"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Versi Tagihan</strong></td>
+                                <td class="text-end"><span t-esc="doc.invoice_version"/></td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <p class="text-muted small mt-4">
+                    Ringkasan dibuat oleh <span t-esc="generated_by"/> dari data uji prototipe Toko Maju Jaya.
+                    Dokumen ini tidak berlaku sebagai nota, faktur, atau bukti transaksi.
+                </p>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_mtj_order_summary">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="mtj_prototype.report_mtj_order_summary_document"/>
+            </t>
+        </t>
+    </template>
+
+    <!-- Tombol P-03: "Ringkasan Simulasi" di header form pesanan -->
+    <record id="view_mtj_order_form_summary" model="ir.ui.view">
+        <field name="name">mtj.order.form.summary</field>
+        <field name="model">mtj.order</field>
+        <field name="inherit_id" ref="view_mtj_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/field[@name='order_state']" position="before">
+                <button name="action_print_summary" type="object" string="Ringkasan Simulasi"
+                        help="Pratinjau ringkasan pesanan berlabel SIMULASI untuk dicetak atau disimpan."
+                        groups="mtj_prototype.group_mtj_order_recorder,mtj_prototype.group_mtj_reviewer_order"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
