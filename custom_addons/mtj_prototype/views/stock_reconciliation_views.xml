@@ -1,0 +1,392 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ==================== P-08: Sesi & Dua Dataset ==================== -->
+    <record id="view_mtj_stock_session_tree" model="ir.ui.view">
+        <field name="name">mtj.stock.session.tree</field>
+        <field name="model">mtj.stock.session</field>
+        <field name="arch" type="xml">
+            <tree delete="false">
+                <field name="name"/>
+                <field name="executor_id"/>
+                <field name="parent_session_id"/>
+                <field name="version"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'draft'"
+                       decoration-warning="state == 'validated'"
+                       decoration-success="state == 'compared'"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_mtj_stock_session_form" model="ir.ui.view">
+        <field name="name">mtj.stock.session.form</field>
+        <field name="model">mtj.stock.session</field>
+        <field name="arch" type="xml">
+            <form delete="false" duplicate="false">
+                <header>
+                    <button name="action_validate_comparability" type="object"
+                            string="Periksa Kesebandingan" class="btn-primary"
+                            invisible="state == 'compared'"
+                            groups="mtj_prototype.group_mtj_stock_operator"/>
+                    <button name="action_compute_discrepancy" type="object"
+                            string="Hitung Selisih" class="btn-primary"
+                            invisible="state != 'validated'"
+                            groups="mtj_prototype.group_mtj_stock_operator"/>
+                    <button name="action_open_results" type="object"
+                            string="Buka Hasil Pembandingan" class="btn-secondary"
+                            invisible="state == 'draft'"/>
+                    <button name="action_create_correction_session" type="object"
+                            string="Buat Sesi Koreksi" class="btn-secondary"
+                            invisible="state == 'draft'"
+                            groups="mtj_prototype.group_mtj_stock_operator"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,validated,compared"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Identitas Sesi">
+                            <field name="name" readonly="state != 'draft'"/>
+                            <field name="executor_id" readonly="1"/>
+                        </group>
+                        <group string="Versi dan Koreksi">
+                            <field name="version" readonly="1"/>
+                            <field name="parent_session_id" readonly="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Dataset A &amp; B" name="datasets">
+                            <field name="dataset_ids" readonly="state != 'draft'">
+                                <tree>
+                                    <field name="side"/>
+                                    <field name="source_name"/>
+                                    <field name="source_type"/>
+                                    <field name="reference_time"/>
+                                    <field name="timezone"/>
+                                    <field name="scope"/>
+                                    <field name="quantity_type"/>
+                                </tree>
+                                <form>
+                                    <group>
+                                        <group string="Identitas Sumber">
+                                            <field name="side"/>
+                                            <field name="source_name"/>
+                                            <field name="source_type"/>
+                                        </group>
+                                        <group string="Metadata Snapshot">
+                                            <field name="reference_time"/>
+                                            <field name="timezone"/>
+                                            <field name="scope"/>
+                                            <field name="quantity_type"/>
+                                        </group>
+                                    </group>
+                                    <field name="line_ids">
+                                        <tree editable="bottom">
+                                            <field name="raw_sku"/>
+                                            <field name="raw_product_name"/>
+                                            <field name="raw_qty"/>
+                                            <field name="raw_uom"/>
+                                            <field name="product_id" options="{'no_create': True}"/>
+                                        </tree>
+                                    </field>
+                                </form>
+                            </field>
+                        </page>
+                        <page string="Hasil Validasi &amp; Pembandingan" name="results">
+                            <field name="result_ids" readonly="1">
+                                <tree decoration-danger="category == 'discrepancy'"
+                                      decoration-warning="category == 'exception'"
+                                      decoration-success="category == 'match'">
+                                    <field name="followup_id" column_invisible="True"/>
+                                    <field name="sku_display"/>
+                                    <field name="product_id"/>
+                                    <field name="qty_a_normalized"/>
+                                    <field name="qty_b_normalized"/>
+                                    <field name="uom_ref_id"/>
+                                    <field name="diff_display"/>
+                                    <field name="is_comparable"/>
+                                    <field name="category" widget="badge"
+                                           decoration-success="category == 'match'"
+                                           decoration-danger="category == 'discrepancy'"
+                                           decoration-warning="category == 'exception'"/>
+                                    <field name="exception_reason"/>
+                                    <button name="action_open_followup" type="object"
+                                            string="Tindak Lanjut" class="btn-link"
+                                            invisible="not followup_id"/>
+                                </tree>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_mtj_stock_session_search" model="ir.ui.view">
+        <field name="name">mtj.stock.session.search</field>
+        <field name="model">mtj.stock.session</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="executor_id"/>
+                <filter name="draft" string="Draf" domain="[('state', '=', 'draft')]"/>
+                <filter name="validated" string="Tervalidasi" domain="[('state', '=', 'validated')]"/>
+                <filter name="compared" string="Selesai Dibandingkan" domain="[('state', '=', 'compared')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_mtj_stock_session" model="ir.actions.act_window">
+        <field name="name">Sesi Rekonsiliasi Stok</field>
+        <field name="res_model">mtj.stock.session</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+
+    <!-- ==================== P-09: Validasi & Hasil Pembandingan ==================== -->
+    <record id="view_mtj_stock_result_tree" model="ir.ui.view">
+        <field name="name">mtj.stock.result.tree</field>
+        <field name="model">mtj.stock.result</field>
+        <field name="arch" type="xml">
+            <tree create="false" edit="false" delete="false"
+                  decoration-danger="category == 'discrepancy'"
+                  decoration-warning="category == 'exception'"
+                  decoration-success="category == 'match'">
+                <field name="followup_id" column_invisible="True"/>
+                <field name="session_id"/>
+                <field name="session_version"/>
+                <field name="sku_display"/>
+                <field name="product_id"/>
+                <field name="qty_a_normalized"/>
+                <field name="qty_b_normalized"/>
+                <field name="uom_ref_id"/>
+                <field name="diff_display"/>
+                <field name="is_comparable"/>
+                <field name="category" widget="badge"
+                       decoration-success="category == 'match'"
+                       decoration-danger="category == 'discrepancy'"
+                       decoration-warning="category == 'exception'"/>
+                <field name="exception_reason"/>
+                <button name="action_open_followup" type="object"
+                        string="Tindak Lanjut" class="btn-link"
+                        invisible="not followup_id"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_mtj_stock_result_form" model="ir.ui.view">
+        <field name="name">mtj.stock.result.form</field>
+        <field name="model">mtj.stock.result</field>
+        <field name="arch" type="xml">
+            <form create="false" edit="false" delete="false">
+                <header>
+                    <field name="followup_id" invisible="1"/>
+                    <button name="action_open_followup" type="object"
+                            string="Buka Tindak Lanjut Temuan" class="btn-primary"
+                            invisible="not followup_id"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Identitas Hasil">
+                            <field name="session_id"/>
+                            <field name="session_version"/>
+                            <field name="sku_display"/>
+                            <field name="product_id"/>
+                        </group>
+                        <group string="Status dan Selisih">
+                            <field name="is_comparable"/>
+                            <field name="category"/>
+                            <field name="has_diff"/>
+                            <field name="diff_display"/>
+                            <field name="uom_ref_id"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Sumber A">
+                            <field name="line_a_id"/>
+                            <field name="mapping_a_id"/>
+                            <field name="factor_a"/>
+                            <field name="qty_a_normalized"/>
+                        </group>
+                        <group string="Sumber B">
+                            <field name="line_b_id"/>
+                            <field name="mapping_b_id"/>
+                            <field name="factor_b"/>
+                            <field name="qty_b_normalized"/>
+                        </group>
+                    </group>
+                    <group string="Keterangan Pengecualian" invisible="not exception_reason">
+                        <field name="exception_reason" nolabel="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_mtj_stock_result_search" model="ir.ui.view">
+        <field name="name">mtj.stock.result.search</field>
+        <field name="model">mtj.stock.result</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="session_id"/>
+                <field name="sku_display"/>
+                <field name="product_id"/>
+                <filter name="match" string="Sesuai" domain="[('category', '=', 'match')]"/>
+                <filter name="discrepancy" string="Berselisih" domain="[('category', '=', 'discrepancy')]"/>
+                <filter name="exception" string="Pengecualian" domain="[('category', '=', 'exception')]"/>
+                <group expand="0" string="Kelompokkan">
+                    <filter name="group_session" string="Sesi" context="{'group_by': 'session_id'}"/>
+                    <filter name="group_category" string="Kategori" context="{'group_by': 'category'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_mtj_stock_result" model="ir.actions.act_window">
+        <field name="name">Hasil Validasi &amp; Pembandingan</field>
+        <field name="res_model">mtj.stock.result</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+
+    <!-- ==================== P-10 & P-11: Tindak Lanjut & Peninjauan Temuan ==================== -->
+    <record id="view_mtj_stock_followup_tree" model="ir.ui.view">
+        <field name="name">mtj.stock.followup.tree</field>
+        <field name="model">mtj.stock.followup</field>
+        <field name="arch" type="xml">
+            <tree create="false" delete="false">
+                <field name="session_id"/>
+                <field name="sku_display"/>
+                <field name="product_id"/>
+                <field name="diff_display"/>
+                <field name="uom_ref_id"/>
+                <field name="pic_id"/>
+                <field name="reference_code"/>
+                <field name="officer_id"/>
+                <field name="reviewer_id"/>
+                <field name="state" widget="badge"
+                       decoration-danger="state == 'open'"
+                       decoration-warning="state == 'checked'"
+                       decoration-success="state == 'closed'"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_mtj_stock_followup_form" model="ir.ui.view">
+        <field name="name">mtj.stock.followup.form</field>
+        <field name="model">mtj.stock.followup</field>
+        <field name="arch" type="xml">
+            <form create="false" delete="false" duplicate="false">
+                <header>
+                    <button name="action_mark_checked" type="object"
+                            string="Simpan Pemeriksaan" class="btn-primary"
+                            invisible="state != 'open'"
+                            groups="mtj_prototype.group_mtj_stock_operator"/>
+                    <button name="action_approve_close" type="object"
+                            string="Setujui Penutupan" class="btn-primary"
+                            invisible="state != 'checked'"
+                            groups="mtj_prototype.group_mtj_reviewer_stock"/>
+                    <button name="action_view_audit" type="object"
+                            string="Lihat Riwayat" class="btn-secondary"/>
+                    <field name="state" widget="statusbar" statusbar_visible="open,checked,closed"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Ringkasan Temuan">
+                            <field name="session_id" readonly="1"/>
+                            <field name="sku_display" readonly="1"/>
+                            <field name="product_id" readonly="1"/>
+                            <field name="uom_ref_id" readonly="1"/>
+                        </group>
+                        <group string="Perbandingan Nilai">
+                            <field name="qty_a_normalized" readonly="1"/>
+                            <field name="qty_b_normalized" readonly="1"/>
+                            <field name="diff_display" readonly="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Pemeriksaan Petugas Persediaan">
+                            <field name="pic_id" readonly="state != 'open'" options="{'no_create': True}"/>
+                            <field name="reference_code" readonly="state != 'open'"/>
+                            <field name="examination_result" readonly="state != 'open'"/>
+                            <field name="reason" readonly="state != 'open'"/>
+                            <field name="officer_id" readonly="1"/>
+                            <field name="checked_at" readonly="1"/>
+                        </group>
+                        <group string="Peninjauan &amp; Penutupan (A-05 Persediaan)">
+                            <field name="review_note" readonly="state != 'checked'"/>
+                            <field name="reviewer_id" readonly="1"/>
+                            <field name="closed_at" readonly="1"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_mtj_stock_followup_search" model="ir.ui.view">
+        <field name="name">mtj.stock.followup.search</field>
+        <field name="model">mtj.stock.followup</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="session_id"/>
+                <field name="sku_display"/>
+                <field name="reference_code"/>
+                <field name="pic_id"/>
+                <filter name="open" string="Terbuka" domain="[('state', '=', 'open')]"/>
+                <filter name="checked" string="Diperiksa" domain="[('state', '=', 'checked')]"/>
+                <filter name="closed" string="Selesai" domain="[('state', '=', 'closed')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_mtj_stock_followup" model="ir.actions.act_window">
+        <field name="name">Tindak Lanjut Temuan</field>
+        <field name="res_model">mtj.stock.followup</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+
+    <record id="action_mtj_stock_followup_review" model="ir.actions.act_window">
+        <field name="name">Peninjauan Temuan Stok</field>
+        <field name="res_model">mtj.stock.followup</field>
+        <field name="view_mode">tree,form</field>
+        <field name="context">{'search_default_checked': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Belum ada temuan stok berstatus Diperiksa yang menunggu peninjauan.
+            </p>
+        </field>
+    </record>
+
+    <!-- ==================== Riwayat Perubahan Temuan Stok ==================== -->
+    <record id="view_mtj_stock_audit_tree" model="ir.ui.view">
+        <field name="name">mtj.audit.event.stock.tree</field>
+        <field name="model">mtj.audit.event</field>
+        <field name="arch" type="xml">
+            <tree create="false" edit="false" delete="false">
+                <field name="occurred_at"/>
+                <field name="actor_id"/>
+                <field name="action"/>
+                <field name="old_values"/>
+                <field name="new_values"/>
+                <field name="reason"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="action_mtj_stock_audit" model="ir.actions.act_window">
+        <field name="name">Riwayat Temuan Stok</field>
+        <field name="res_model">mtj.audit.event</field>
+        <field name="view_mode">tree</field>
+        <field name="view_id" ref="view_mtj_stock_audit_tree"/>
+        <field name="domain">[('res_model', '=', 'mtj.stock.followup')]</field>
+    </record>
+
+    <!-- ==================== Menu Persediaan ==================== -->
+    <menuitem id="menu_mtj_stock_root" name="Persediaan" parent="menu_mtj_root"
+              groups="group_mtj_stock_operator,group_mtj_reviewer_stock" sequence="20"/>
+    <menuitem id="menu_mtj_stock_sessions" name="Sesi Rekonsiliasi" parent="menu_mtj_stock_root"
+              action="action_mtj_stock_session" sequence="10"/>
+    <menuitem id="menu_mtj_stock_results" name="Hasil Pembandingan" parent="menu_mtj_stock_root"
+              action="action_mtj_stock_result" sequence="20"/>
+    <menuitem id="menu_mtj_stock_followups" name="Tindak Lanjut Temuan" parent="menu_mtj_stock_root"
+              action="action_mtj_stock_followup" sequence="30"/>
+    <menuitem id="menu_mtj_stock_review" name="Peninjauan Temuan Stok" parent="menu_mtj_stock_root"
+              action="action_mtj_stock_followup_review" groups="group_mtj_reviewer_stock" sequence="40"/>
+</odoo>
