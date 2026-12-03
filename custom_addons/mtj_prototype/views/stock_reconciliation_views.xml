@@ -283,7 +283,8 @@
                             invisible="state != 'checked'"
                             groups="mtj_prototype.group_mtj_reviewer_stock"/>
                     <button name="action_view_audit" type="object"
-                            string="Lihat Riwayat" class="btn-secondary"/>
+                            string="Lihat Riwayat" class="btn-secondary"
+                            groups="mtj_prototype.group_mtj_reviewer_stock"/>
                     <field name="state" widget="statusbar" statusbar_visible="open,checked,closed"/>
                 </header>
                 <sheet>

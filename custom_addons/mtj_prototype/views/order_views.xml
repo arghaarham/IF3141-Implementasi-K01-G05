@@ -85,6 +85,20 @@
                             <field name="total" string="Total Tagihan (Rp)" class="oe_subtotal_footer"/>
                         </group>
                     </group>
+                    <group string="Penugasan Petugas" col="2">
+                        <field name="payment_reviewer_id" string="Pemeriksa Pembayaran"
+                               options="{'no_create': True, 'no_open': True}"
+                               help="Pemeriksa Pembayaran yang menangani pesanan ini."
+                               readonly="order_state in ('cancelled', 'done')"/>
+                        <field name="fulfillment_user_id" string="Petugas Pemenuhan"
+                               options="{'no_create': True, 'no_open': True}"
+                               help="Petugas Pemenuhan yang menyiapkan dan menyerahkan barang."
+                               readonly="order_state in ('cancelled', 'done')"/>
+                        <field name="coordinator_id" string="Koordinator Pesanan"
+                               options="{'no_create': True, 'no_open': True}"
+                               help="Koordinator atau Peninjau lingkup Pesanan (A-05) yang memutuskan pengecualian."
+                               readonly="order_state in ('cancelled', 'done')"/>
+                    </group>
                     <group string="Status Proses" col="2" class="mtj_order_process_status">
                         <field name="payment_state" string="Pembayaran" widget="badge"
                                decoration-warning="payment_state == 'unverified'"

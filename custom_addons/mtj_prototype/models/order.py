@@ -14,6 +14,7 @@ ORDER_REVIEWER_GROUP = "mtj_prototype.group_mtj_reviewer_order"
 ORDER_GROUPS = (RECORDER_GROUP, ORDER_REVIEWER_GROUP, "mtj_prototype.group_mtj_payment_reviewer", "mtj_prototype.group_mtj_fulfillment")
 ADMIN_GROUP = "mtj_prototype.group_mtj_technical_admin"
 INVOICE_FIELDS = {"customer_name", "wa_reference", "line_ids", "shipping_fee"}
+ASSIGNMENT_FIELDS = {"payment_reviewer_id", "fulfillment_user_id", "coordinator_id"}
 
 
 def _money(value):
@@ -36,6 +37,7 @@ class Order(models.Model):
     _description = "Pesanan WhatsApp Uji"
     _order = "create_date desc, id desc"
     _rec_name = "number"
+    _mtj_audit_scope = "order"
 
     number = fields.Char(string="Nomor Pesanan", required=True, readonly=True, copy=False, index=True, default="New")
     request_key = fields.Char(string="Kunci Permintaan", required=True, readonly=True, copy=False, index=True, default=lambda self: str(uuid.uuid4()))
@@ -143,8 +145,14 @@ class Order(models.Model):
                      "invoice_change_approved_by", "invoice_change_approved_at"}
         if forbidden & values.keys():
             raise AccessError(_("Kolom identitas, status, dan nilai hitungan dikelola oleh tindakan server."))
-        if set(values) - INVOICE_FIELDS:
+        if set(values) - INVOICE_FIELDS - ASSIGNMENT_FIELDS:
             raise AccessError(_("Kolom pesanan tidak dapat diubah langsung."))
+        assignment_values = {key: values[key] for key in values if key in ASSIGNMENT_FIELDS}
+        values = {key: values[key] for key in values if key not in ASSIGNMENT_FIELDS}
+        if assignment_values:
+            self._write_assignment(assignment_values)
+        if not values:
+            return True
         for order in self:
             order._check_recorder_or_admin()
             if order.order_state not in ("draft", "active"):
@@ -155,6 +163,31 @@ class Order(models.Model):
             after = order._invoice_snapshot()
             if before != after:
                 order._invoice_changed(before=before)
+        return True
+
+    def _write_assignment(self, values):
+        for order in self:
+            order._check_recorder_or_admin()
+            order.check_access_rule("read")
+            if order.order_state in ("cancelled", "done"):
+                raise ValidationError(_("Penugasan pesanan Batal atau Selesai tidak dapat diubah."))
+            old = {field: order[field].id for field in values}
+            super(Order, order.sudo()).write(values)
+            self.env["mtj.audit.event"]._record(
+                order, "Ubah penugasan pesanan", old_values=old,
+                new_values={field: order[field].id for field in values},
+            )
+
+    @api.model
+    def _mtj_state_fields(self):
+        return {"order_state", "payment_state", "fulfillment_stage"}
+
+    def _mtj_apply_state(self, values):
+        unexpected = set(values) - self._mtj_state_fields()
+        if unexpected:
+            raise AccessError(_("Kolom berikut tidak dapat ditulis sebagai status: %s") % ", ".join(sorted(unexpected)))
+        if values:
+            super(Order, self.sudo()).write(values)
         return True
 
     def _check_recorder_or_admin(self):

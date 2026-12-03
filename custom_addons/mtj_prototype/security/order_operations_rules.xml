@@ -1,26 +1,109 @@
 <?xml version='1.0' encoding='utf-8'?>
 <odoo>
-    <!-- Rule global juga membatasi ekspor dan akses langsung lewat RPC. -->
-    <record id="rule_mtj_order_operations_scope" model="ir.rule">
-        <field name="name">Pesanan sesuai peran dan petugas yang ditugaskan</field>
-        <field name="model_id" ref="model_mtj_order" />
-        <field name="domain_force">[
-            '|', '|', '|',
-            ('recorder_id', '=', user.id if user.has_group('mtj_prototype.group_mtj_order_recorder') else 0),
-            ('payment_reviewer_id', '=', user.id if user.has_group('mtj_prototype.group_mtj_payment_reviewer') else 0),
-            ('fulfillment_user_id', '=', user.id if user.has_group('mtj_prototype.group_mtj_fulfillment') else 0),
-            ('coordinator_id', '=', user.id if user.has_group('mtj_prototype.group_mtj_reviewer_order') else 0)
-        ]</field>
+
+    <!-- mtj.order -->
+    <record id="rule_mtj_order_payment_scope" model="ir.rule">
+        <field name="name">Pesanan: Pemeriksa Pembayaran yang ditugaskan</field>
+        <field name="model_id" ref="model_mtj_order"/>
+        <field name="groups" eval="[Command.link(ref('group_mtj_payment_reviewer'))]"/>
+        <field name="domain_force">[('payment_reviewer_id', '=', user.id)]</field>
     </record>
-    <record id="rule_mtj_order_operation_scope" model="ir.rule">
-        <field name="name">Catatan mengikuti akses pesanan asal</field>
-        <field name="model_id" ref="model_mtj_order_operation" />
-        <field name="domain_force">[
-            '|', '|', '|',
-            ('order_id.recorder_id', '=', user.id if user.has_group('mtj_prototype.group_mtj_order_recorder') else 0),
-            ('order_id.payment_reviewer_id', '=', user.id if user.has_group('mtj_prototype.group_mtj_payment_reviewer') else 0),
-            ('order_id.fulfillment_user_id', '=', user.id if user.has_group('mtj_prototype.group_mtj_fulfillment') else 0),
-            ('order_id.coordinator_id', '=', user.id if user.has_group('mtj_prototype.group_mtj_reviewer_order') else 0)
-        ]</field>
+    <record id="rule_mtj_order_fulfillment_scope" model="ir.rule">
+        <field name="name">Pesanan: Petugas Pemenuhan yang ditugaskan</field>
+        <field name="model_id" ref="model_mtj_order"/>
+        <field name="groups" eval="[Command.link(ref('group_mtj_fulfillment'))]"/>
+        <field name="domain_force">[('fulfillment_user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_mtj_order_reviewer_scope" model="ir.rule">
+        <field name="name">Pesanan: A-05 lingkup Pesanan</field>
+        <field name="model_id" ref="model_mtj_order"/>
+        <field name="groups" eval="[Command.link(ref('group_mtj_reviewer_order'))]"/>
+        <field name="domain_force">['|', ('coordinator_id', '=', user.id), ('coordinator_id', '=', False)]</field>
+    </record>
+    <record id="rule_mtj_order_admin_read" model="ir.rule">
+        <field name="name">Pesanan: A-06 hanya membaca</field>
+        <field name="model_id" ref="model_mtj_order"/>
+        <field name="groups" eval="[Command.link(ref('group_mtj_technical_admin'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_mtj_order_admin_no_write" model="ir.rule">
+        <field name="name">Pesanan: A-06 tidak mengubah, membuat, atau menghapus</field>
+        <field name="model_id" ref="model_mtj_order"/>
+        <field name="groups" eval="[Command.link(ref('group_mtj_technical_admin'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <!-- mtj.order.line mengikuti lingkup pesanan induk -->
+    <record id="rule_mtj_order_line_payment_scope" model="ir.rule">
+        <field name="name">Baris pesanan: Pemeriksa Pembayaran yang ditugaskan</field>
+        <field name="model_id" ref="model_mtj_order_line"/>
+        <field name="groups" eval="[Command.link(ref('group_mtj_payment_reviewer'))]"/>
+        <field name="domain_force">[('order_id.payment_reviewer_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_mtj_order_line_fulfillment_scope" model="ir.rule">
+        <field name="name">Baris pesanan: Petugas Pemenuhan yang ditugaskan</field>
+        <field name="model_id" ref="model_mtj_order_line"/>
+        <field name="groups" eval="[Command.link(ref('group_mtj_fulfillment'))]"/>
+        <field name="domain_force">[('order_id.fulfillment_user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_mtj_order_line_reviewer_scope" model="ir.rule">
+        <field name="name">Baris pesanan: A-05 lingkup Pesanan</field>
+        <field name="model_id" ref="model_mtj_order_line"/>
+        <field name="groups" eval="[Command.link(ref('group_mtj_reviewer_order'))]"/>
+        <field name="domain_force">['|', ('order_id.coordinator_id', '=', user.id), ('order_id.coordinator_id', '=', False)]</field>
+    </record>
+    <record id="rule_mtj_order_line_admin_read" model="ir.rule">
+        <field name="name">Baris pesanan: A-06 hanya membaca</field>
+        <field name="model_id" ref="model_mtj_order_line"/>
+        <field name="groups" eval="[Command.link(ref('group_mtj_technical_admin'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_mtj_order_line_admin_no_write" model="ir.rule">
+        <field name="name">Baris pesanan: A-06 tidak mengubah, membuat, atau menghapus</field>
+        <field name="model_id" ref="model_mtj_order_line"/>
+        <field name="groups" eval="[Command.link(ref('group_mtj_technical_admin'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <!-- mtj.order.operation mengikuti lingkup pesanan asal (model ini hanya-baca) -->
+    <record id="rule_mtj_order_operation_recorder_scope" model="ir.rule">
+        <field name="name">Catatan operasi: Pencatat pesanan</field>
+        <field name="model_id" ref="model_mtj_order_operation"/>
+        <field name="groups" eval="[Command.link(ref('group_mtj_order_recorder'))]"/>
+        <field name="domain_force">[('order_id.recorder_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_mtj_order_operation_payment_scope" model="ir.rule">
+        <field name="name">Catatan operasi: Pemeriksa Pembayaran yang ditugaskan</field>
+        <field name="model_id" ref="model_mtj_order_operation"/>
+        <field name="groups" eval="[Command.link(ref('group_mtj_payment_reviewer'))]"/>
+        <field name="domain_force">[('order_id.payment_reviewer_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_mtj_order_operation_fulfillment_scope" model="ir.rule">
+        <field name="name">Catatan operasi: Petugas Pemenuhan yang ditugaskan</field>
+        <field name="model_id" ref="model_mtj_order_operation"/>
+        <field name="groups" eval="[Command.link(ref('group_mtj_fulfillment'))]"/>
+        <field name="domain_force">[('order_id.fulfillment_user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_mtj_order_operation_reviewer_scope" model="ir.rule">
+        <field name="name">Catatan operasi: A-05 lingkup Pesanan</field>
+        <field name="model_id" ref="model_mtj_order_operation"/>
+        <field name="groups" eval="[Command.link(ref('group_mtj_reviewer_order'))]"/>
+        <field name="domain_force">['|', ('order_id.coordinator_id', '=', user.id), ('order_id.coordinator_id', '=', False)]</field>
     </record>
 </odoo>

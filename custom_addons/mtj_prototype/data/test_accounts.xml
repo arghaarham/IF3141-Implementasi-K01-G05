@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo noupdate="1">
+    <function model="res.lang" name="_activate_lang" eval="[[], 'id_ID']"/>
     <record id="account_order_recorder" model="mtj.account.assignment">
         <field name="name">Pencatat Pesanan Uji</field>
         <field name="login">mtj.pencatat</field>

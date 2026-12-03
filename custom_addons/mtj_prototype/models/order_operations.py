@@ -3,18 +3,6 @@ from math import isfinite
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, ValidationError
 
-STAGES = [
-    ("waiting", "Menunggu"),
-    ("prepared", "Disiapkan"),
-    ("checked", "Diperiksa"),
-    ("ready", "Siap diserahkan"),
-    ("handed_over", "Diserahkan"),
-]
-PAYMENT_STATES = [
-    ("unverified", "Belum diverifikasi"),
-    ("review", "Perlu pemeriksaan"),
-    ("verified", "Terverifikasi"),
-]
 REQUESTS = [
     ("delay", "Tunda"),
     ("resume", "Aktif kembali"),
@@ -25,27 +13,63 @@ REQUESTS = [
 class OrderOperations(models.Model):
     _inherit = "mtj.order"
 
-    payment_state = fields.Selection(
-        PAYMENT_STATES,
-        string="Status Pembayaran",
-        default="unverified",
-        required=True,
-        readonly=True,
+    # Status pesanan, pembayaran, dan pemenuhan memakai definisi asli di order.py.
+    payment_reviewer_id = fields.Many2one(
+        "res.users",
+        string="Pemeriksa Pembayaran",
+        ondelete="restrict",
+        index=True,
+        copy=False,
+        domain=lambda self: [("groups_id", "in", self.env.ref("mtj_prototype.group_mtj_payment_reviewer").id)],
     )
-    fulfillment_stage = fields.Selection(
-        STAGES,
-        string="Tahap Pemenuhan",
-        default="waiting",
-        required=True,
-        readonly=True,
+    fulfillment_user_id = fields.Many2one(
+        "res.users",
+        string="Petugas Pemenuhan",
+        ondelete="restrict",
+        index=True,
+        copy=False,
+        domain=lambda self: [("groups_id", "in", self.env.ref("mtj_prototype.group_mtj_fulfillment").id)],
     )
-    verified_bill_version = fields.Integer(string="Versi Terverifikasi", readonly=True)
-    verified_amount = fields.Float(string="Nominal Terverifikasi (Rp)", readonly=True)
+    coordinator_id = fields.Many2one(
+        "res.users",
+        string="Koordinator Pesanan",
+        ondelete="restrict",
+        index=True,
+        copy=False,
+        domain=lambda self: [("groups_id", "in", self.env.ref("mtj_prototype.group_mtj_reviewer_order").id)],
+    )
+    verified_invoice_version = fields.Integer(string="Versi Terverifikasi", readonly=True)
+    verified_amount = fields.Float(string="Nominal Terverifikasi (Rp)", readonly=True, copy=False)
     payment_received = fields.Boolean(string="Pernah Ada Pembayaran", readonly=True)
     handover_reference = fields.Char(string="Rujukan Penyerahan", readonly=True)
     operation_ids = fields.One2many(
         "mtj.order.operation", "order_id", string="Catatan Operasi", readonly=True
     )
+
+    @api.constrains("payment_reviewer_id", "fulfillment_user_id", "coordinator_id")
+    def _check_assignment_roles(self):
+        required = {
+            "payment_reviewer_id": "mtj_prototype.group_mtj_payment_reviewer",
+            "fulfillment_user_id": "mtj_prototype.group_mtj_fulfillment",
+            "coordinator_id": "mtj_prototype.group_mtj_reviewer_order",
+        }
+        for order in self:
+            for field_name, group in required.items():
+                user = order[field_name]
+                if user and not user.has_group(group):
+                    raise ValidationError(
+                        _("%(user)s tidak memiliki peran yang sesuai untuk %(field)s.",
+                          user=user.display_name, field=order._fields[field_name].string)
+                    )
+
+    @api.model
+    def _mtj_state_fields(self):
+        return super()._mtj_state_fields() | {
+            "verified_invoice_version",
+            "verified_amount",
+            "payment_received",
+            "handover_reference",
+        }
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -67,7 +91,7 @@ class OrderOperations(models.Model):
         return {
             "payment_state",
             "fulfillment_stage",
-            "verified_bill_version",
+            "verified_invoice_version",
             "verified_amount",
             "payment_received",
             "handover_reference",
@@ -121,9 +145,9 @@ class OrderOperations(models.Model):
             "order_state": self.order_state,
             "payment_state": self.payment_state,
             "fulfillment_stage": self.fulfillment_stage,
-            "bill_total": self.bill_total,
-            "bill_version": self.bill_version,
-            "verified_bill_version": self.verified_bill_version,
+            "total": self.total,
+            "invoice_version": self.invoice_version,
+            "verified_invoice_version": self.verified_invoice_version,
             "verified_amount": self.verified_amount,
             "handover_reference": self.handover_reference,
         }
@@ -132,8 +156,8 @@ class OrderOperations(models.Model):
         if before is None:
             before = self._snapshot()
 
-        # Penulisan internal dilakukan setelah peran dan aturan bisnis diperiksa
-        super(OrderOperations, self.sudo()).write(values)
+        # Penulisan status dilakukan setelah peran dan aturan bisnis diperiksa
+        self._mtj_apply_state(values)
         after = self._snapshot()
 
         event_values = {
@@ -163,8 +187,8 @@ class OrderOperations(models.Model):
     def _check_current_payment(self):
         if (
             self.payment_state != "verified"
-            or self.verified_bill_version != self.bill_version
-            or self.verified_amount != self.bill_total
+            or self.verified_invoice_version != self.invoice_version
+            or self.verified_amount != self.total
         ):
             raise ValidationError(
                 _("Pembayaran harus terverifikasi untuk versi tagihan terkini.")
@@ -217,14 +241,14 @@ class OrderOperations(models.Model):
 
         if self.order_state == "draft":
             raise ValidationError(_("Aktifkan pesanan sebelum memeriksa pembayaran."))
-        if version != self.bill_version:
+        if version != self.invoice_version:
             raise ValidationError(_("Versi tagihan berubah. Buka kembali pemeriksaan."))
         if (
             not isfinite(amount)
             or amount < 0
-            or not isfinite(self.bill_total)
-            or self.bill_total < 0
-            or self.bill_version < 1
+            or not isfinite(self.total)
+            or self.total < 0
+            or self.invoice_version < 1
         ):
             raise ValidationError(_("Nominal dan tagihan harus sah dan nonnegatif."))
         if result not in ("match", "review"):
@@ -241,20 +265,20 @@ class OrderOperations(models.Model):
             raise ValidationError(
                 _("Alasan koreksi atau pemeriksaan ulang wajib diisi.")
             )
-        if result == "match" and amount != self.bill_total:
+        if result == "match" and amount != self.total:
             raise ValidationError(
                 _("Hasil Sesuai mensyaratkan nominal sama dengan tagihan.")
             )
 
         values = {
-            "payment_state": "review",
-            "verified_bill_version": 0,
+            "payment_state": "needs_review",
+            "verified_invoice_version": 0,
             "verified_amount": 0,
             "payment_received": self.payment_received or amount > 0,
         }
         if result == "match":
             values["payment_state"] = "verified"
-            values["verified_bill_version"] = version
+            values["verified_invoice_version"] = version
             values["verified_amount"] = amount
 
         return self._save_operation(
@@ -263,7 +287,7 @@ class OrderOperations(models.Model):
             reference=reference,
             amount=amount,
             result=result,
-            bill_version=version,
+            invoice_version=version,
             reason=reason,
         )
 
@@ -294,8 +318,8 @@ class OrderOperations(models.Model):
         self._check_open()
         allowed = {
             "delay": ("active",),
-            "resume": ("delayed",),
-            "cancel": ("draft", "active", "delayed"),
+            "resume": ("on_hold",),
+            "cancel": ("draft", "active", "on_hold"),
         }
         if (
             request_type not in allowed
@@ -332,7 +356,7 @@ class OrderOperations(models.Model):
             )
 
         states = {
-            "delay": "delayed",
+            "delay": "on_hold",
             "resume": "active",
             "cancel": "cancelled",
         }
@@ -352,33 +376,30 @@ class OrderOperations(models.Model):
             follow_up=follow_up,
         )
 
-    def _before_bill_change(self, coordinator_note=""):
-        self._lock()
-        self._check_open()
-        if self.fulfillment_stage != "waiting":
-            self._check_actor("reviewer_order")
-            if not (coordinator_note or "").strip():
-                raise ValidationError(
-                    _("Catatan koordinator wajib setelah penyiapan dimulai.")
-                )
-        # Paket tagihan meneruskan snapshot ini ke _after_bill_change()
-        return self._snapshot()
-
-    def _after_bill_change(self, before, coordinator_note=""):
-        values = {}
-        if self.payment_state == "verified":
-            values = {
-                "payment_state": "review",
-                "verified_bill_version": 0,
-                "verified_amount": 0,
-            }
-        self._save_operation(
-            values,
-            "bill_change",
-            reason=coordinator_note,
-            before=before,
-            bill_version=self.bill_version,
-        )
+    def _invoice_changed(self, before=None):
+        """Lanjutan alur tagihan order.py: gugurkan verifikasi dan catat perubahan."""
+        states = {order.id: order._snapshot() for order in self}
+        notes = {order.id: order.invoice_change_approval_note or "" for order in self}
+        result = super()._invoice_changed(before=before)
+        for order in self:
+            previous = states[order.id]
+            if before and "total" in before:
+                previous["total"] = before["total"]
+            previous["invoice_version"] = order.invoice_version - 1
+            if order.order_state == "draft":
+                # Draf belum masuk alur pemeriksaan; riwayat tagihan tetap dicatat order.py.
+                continue
+            if order.verified_invoice_version or order.verified_amount:
+                order._mtj_apply_state({"verified_invoice_version": 0, "verified_amount": 0})
+            order.env["mtj.order.operation"]._append({
+                "order_id": order.id,
+                "kind": "bill_change",
+                "reason": notes[order.id],
+                "before_values": previous,
+                "after_values": order._snapshot(),
+                "invoice_version": order.invoice_version,
+            })
+        return result
 
     def action_open_operation(self):
         self.ensure_one()
@@ -422,7 +443,7 @@ class OrderOperation(models.Model):
     occurred_at = fields.Datetime(string="Waktu", required=True)
     reference = fields.Char(string="Rujukan")
     amount = fields.Float(string="Nominal Diperiksa (Rp)", digits=(16, 2))
-    bill_version = fields.Integer(string="Versi Tagihan")
+    invoice_version = fields.Integer(string="Versi Tagihan")
     result = fields.Selection(
         [("match", "Sesuai"), ("review", "Perlu pemeriksaan")], string="Hasil"
     )
@@ -441,7 +462,7 @@ class OrderOperation(models.Model):
     before_values = fields.Json(string="Keadaan Sebelumnya")
     after_values = fields.Json(string="Keadaan Terbaru")
 
-    @api.depends("order_id.name", "kind", "request_type", "reason")
+    @api.depends("order_id.number", "kind", "request_type", "reason")
     def _compute_name(self):
         labels = dict(self._fields["kind"].selection)
         for event in self:
@@ -449,7 +470,7 @@ class OrderOperation(models.Model):
             if event.kind == "request":
                 label = dict(REQUESTS).get(event.request_type)
             reason = (event.reason or "").strip().replace("\n", " ")[:80]
-            event.name = f"{event.order_id.name} · {label} · #{event.id}"
+            event.name = f"{event.order_id.number} · {label} · #{event.id}"
             if reason:
                 event.name += f" · {reason}"
 

@@ -17,8 +17,8 @@ class OrderOperationWizard(models.TransientModel):
         required=True,
         default=lambda self: self._operation_choices()[0][0],
     )
-    bill_version = fields.Integer(string="Versi Tagihan yang Dibuka", readonly=True)
-    bill_total = fields.Float(related="order_id.bill_total", string="Tagihan (Rp)")
+    invoice_version = fields.Integer(string="Versi Tagihan yang Dibuka", readonly=True)
+    total = fields.Float(related="order_id.total", string="Tagihan (Rp)")
     reference = fields.Char(string="Rujukan Bukti / Penyerahan")
     amount = fields.Float(string="Nominal Diperiksa (Rp)", digits=(16, 2))
     result = fields.Selection(
@@ -68,12 +68,12 @@ class OrderOperationWizard(models.TransientModel):
             order = self.env["mtj.order"].browse(values["order_id"])
             order.check_access_rights("read")
             order.check_access_rule("read")
-            values["bill_version"] = order.bill_version
+            values["invoice_version"] = order.invoice_version
         return values
 
     @api.onchange("order_id")
     def _onchange_order(self):
-        self.bill_version = self.order_id.bill_version
+        self.invoice_version = self.order_id.invoice_version
         self.request_id = False
 
     def action_confirm(self):
@@ -86,7 +86,7 @@ class OrderOperationWizard(models.TransientModel):
                 reference=self.reference,
                 amount=self.amount,
                 result=self.result,
-                version=self.bill_version,
+                version=self.invoice_version,
                 reason=self.reason,
                 reference_only=self.operation == "reference",
             )

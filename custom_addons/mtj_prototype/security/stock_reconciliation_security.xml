@@ -107,17 +107,5 @@
         <field name="perm_unlink" eval="False"/>
     </record>
 
-    <!-- Riwayat perubahan temuan stok untuk A-04 dan A-05 Persediaan -->
-    <record id="rule_mtj_audit_stock_operator" model="ir.rule">
-        <field name="name">Riwayat temuan stok untuk Petugas Persediaan</field>
-        <field name="model_id" ref="model_mtj_audit_event"/>
-        <field name="groups" eval="[Command.link(ref('group_mtj_stock_operator'))]"/>
-        <field name="domain_force">[('res_model', '=', 'mtj.stock.followup')]</field>
-    </record>
-    <record id="rule_mtj_audit_stock_reviewer" model="ir.rule">
-        <field name="name">Riwayat temuan stok untuk Peninjau Persediaan</field>
-        <field name="model_id" ref="model_mtj_audit_event"/>
-        <field name="groups" eval="[Command.link(ref('group_mtj_reviewer_stock'))]"/>
-        <field name="domain_force">[('res_model', '=', 'mtj.stock.followup')]</field>
-    </record>
+    <!-- Riwayat temuan stok dibaca A-05 lingkup Persediaan lewat scope 'stock' di security/audit_rules.xml. -->
 </odoo>

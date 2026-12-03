@@ -11,6 +11,7 @@ def _normalize_code(value):
 
 class StockSession(models.Model):
     _name = "mtj.stock.session"
+    _mtj_audit_scope = "stock"
     _description = "Sesi Rekonsiliasi Persediaan"
     _order = "id desc"
 
@@ -717,6 +718,7 @@ class StockResult(models.Model):
 class StockFollowup(models.Model):
     _name = "mtj.stock.followup"
     _description = "Tindak Lanjut Temuan Stok"
+    _mtj_audit_scope = "stock"
     _order = "id desc"
 
     result_id = fields.Many2one(
@@ -953,6 +955,12 @@ class StockFollowup(models.Model):
 
     def action_view_audit(self):
         self.ensure_one()
+        if not self.env.is_superuser() and not self.env.user.has_group(
+            "mtj_prototype.group_mtj_reviewer_stock"
+        ):
+            raise AccessError(
+                _("Riwayat temuan stok hanya dapat dibuka oleh Koordinator/Peninjau Lingkup Persediaan.")
+            )
         self.check_access_rights("read")
         self.check_access_rule("read")
         action = self.env["ir.actions.actions"]._for_xml_id(

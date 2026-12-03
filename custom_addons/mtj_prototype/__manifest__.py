@@ -33,5 +33,5 @@
         "data/master_data.xml",
         "data/stock_demo.xml",
     ],
-    "demo": ["demo/order_operations_demo.xml"],
+    "demo": [],
 }

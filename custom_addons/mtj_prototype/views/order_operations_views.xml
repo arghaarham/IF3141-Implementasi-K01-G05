@@ -3,12 +3,13 @@
     <record id="view_mtj_order_operations_tree" model="ir.ui.view">
         <field name="name">mtj.order.operations.tree</field>
         <field name="model">mtj.order</field>
+        <field name="priority">20</field>
         <field name="arch" type="xml">
             <tree create="0" edit="0" delete="0">
-                <field name="name" />
+                <field name="number" />
                 <field name="customer_name" />
-                <field name="bill_total" />
-                <field name="bill_version" />
+                <field name="total" />
+                <field name="invoice_version" />
                 <field name="order_state" />
                 <field name="payment_state" />
                 <field name="fulfillment_stage" />
@@ -21,6 +22,7 @@
     <record id="view_mtj_order_operations_form" model="ir.ui.view">
         <field name="name">mtj.order.operations.form</field>
         <field name="model">mtj.order</field>
+        <field name="priority">20</field>
         <field name="arch" type="xml">
             <form create="0" edit="0" delete="0">
                 <header>
@@ -57,16 +59,16 @@
                 <sheet>
                     <div class="alert alert-info" role="status">SIMULASI — pembayaran dan penyerahan diperiksa secara manual.</div>
                     <h1>
-                        <field name="name" />
+                        <field name="number" />
                     </h1>
                     <group>
                         <group>
                             <field name="customer_name" />
-                            <field name="bill_total" />
-                            <field name="bill_version" />
+                            <field name="total" />
+                            <field name="invoice_version" />
                             <field name="order_state" />
                             <field name="payment_state" />
-                            <field name="verified_bill_version" />
+                            <field name="verified_invoice_version" />
                             <field name="verified_amount" />
                             <field name="payment_received" />
                             <field name="handover_reference" />
@@ -87,7 +89,7 @@
                                     <field name="kind" />
                                     <field name="reference" />
                                     <field name="amount" />
-                                    <field name="bill_version" />
+                                    <field name="invoice_version" />
                                     <field name="result" />
                                     <field name="request_type" />
                                     <field name="decision" />
@@ -101,7 +103,7 @@
                                         <field name="kind" />
                                         <field name="reference" />
                                         <field name="amount" />
-                                        <field name="bill_version" />
+                                        <field name="invoice_version" />
                                         <field name="result" />
                                         <field name="request_type" />
                                         <field name="request_id" />
@@ -122,19 +124,20 @@
     <record id="view_mtj_order_operations_search" model="ir.ui.view">
         <field name="name">mtj.order.operations.search</field>
         <field name="model">mtj.order</field>
+        <field name="priority">20</field>
         <field name="arch" type="xml">
             <search>
-                <field name="name" />
+                <field name="number" />
                 <filter name="active" string="Aktif" domain="[('order_state', '=', 'active')]" />
                 <filter
-                    name="delayed"
+                    name="on_hold"
                     string="Tertunda"
-                    domain="[('order_state', '=', 'delayed')]"
+                    domain="[('order_state', '=', 'on_hold')]"
                 />
                 <filter
-                    name="review"
+                    name="needs_review"
                     string="Perlu Pemeriksaan"
-                    domain="[('payment_state', '=', 'review')]"
+                    domain="[('payment_state', '=', 'needs_review')]"
                 />
                 <filter
                     name="verified"
@@ -153,10 +156,10 @@
                     <field name="order_id" readonly="1" />
                     <field name="operation" />
                     <field
-                        name="bill_total"
+                        name="total"
                         invisible="operation not in ['payment', 'reference']"
                     />
-                    <field name="bill_version" force_save="1" invisible="operation != 'payment'" />
+                    <field name="invoice_version" force_save="1" invisible="operation != 'payment'" />
                     <field
                         name="reference"
                         invisible="operation not in ['reference', 'payment', 'handover']"
@@ -210,13 +213,37 @@
         <field name="view_id" ref="view_mtj_order_operations_tree" />
         <field name="search_view_id" ref="view_mtj_order_operations_search" />
     </record>
+    <record id="action_mtj_payment_view_tree" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">tree</field>
+        <field name="view_id" ref="view_mtj_order_operations_tree" />
+        <field name="act_window_id" ref="action_mtj_payment" />
+    </record>
+    <record id="action_mtj_payment_view_form" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_mtj_order_operations_form" />
+        <field name="act_window_id" ref="action_mtj_payment" />
+    </record>
     <record id="action_mtj_fulfillment" model="ir.actions.act_window">
         <field name="name">Antrean Pemenuhan (P-06)</field>
         <field name="res_model">mtj.order</field>
         <field name="view_mode">tree,form</field>
         <field name="view_id" ref="view_mtj_order_operations_tree" />
         <field name="search_view_id" ref="view_mtj_order_operations_search" />
-        <field name="domain">[('order_state', 'in', ['active', 'delayed'])]</field>
+        <field name="domain">[('order_state', 'in', ['active', 'on_hold'])]</field>
+    </record>
+    <record id="action_mtj_fulfillment_view_tree" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">tree</field>
+        <field name="view_id" ref="view_mtj_order_operations_tree" />
+        <field name="act_window_id" ref="action_mtj_fulfillment" />
+    </record>
+    <record id="action_mtj_fulfillment_view_form" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_mtj_order_operations_form" />
+        <field name="act_window_id" ref="action_mtj_fulfillment" />
     </record>
     <record id="action_mtj_exception" model="ir.actions.act_window">
         <field name="name">Peninjauan Pesanan (P-07 / Pesanan P-11)</field>
@@ -224,6 +251,18 @@
         <field name="view_mode">tree,form</field>
         <field name="view_id" ref="view_mtj_order_operations_tree" />
         <field name="search_view_id" ref="view_mtj_order_operations_search" />
+    </record>
+    <record id="action_mtj_exception_view_tree" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">tree</field>
+        <field name="view_id" ref="view_mtj_order_operations_tree" />
+        <field name="act_window_id" ref="action_mtj_exception" />
+    </record>
+    <record id="action_mtj_exception_view_form" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_mtj_order_operations_form" />
+        <field name="act_window_id" ref="action_mtj_exception" />
     </record>
     <menuitem
         id="menu_mtj_payment"
