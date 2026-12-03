@@ -20,4 +20,5 @@
         "data/test_accounts.xml",
         "data/master_data.xml",
     ],
+    "demo": ["demo/order_operations_demo.xml"],
 }
