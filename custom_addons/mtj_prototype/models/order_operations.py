@@ -9,6 +9,19 @@ REQUESTS = [
     ("resume", "Aktif kembali"),
     ("cancel", "Batal"),
 ]
+# Status pesanan tempat setiap usulan sah (sama dengan _validate_exception)
+REQUEST_STATES = {
+    "delay": ("active",),
+    "resume": ("on_hold",),
+    "cancel": ("draft", "active", "on_hold"),
+}
+OPERATIONS = [
+    ("reference", "Simpan rujukan bukti saja"),
+    ("payment", "Simpan hasil pemeriksaan pembayaran"),
+    ("handover", "Konfirmasi penyerahan"),
+    ("request", "Ajukan tunda / aktif kembali / batal"),
+    ("decision", "Putuskan usulan pengecualian"),
+]
 
 
 class OrderOperations(models.Model):
@@ -46,6 +59,75 @@ class OrderOperations(models.Model):
     operation_ids = fields.One2many(
         "mtj.order.operation", "order_id", string="Catatan Operasi", readonly=True
     )
+    mtj_payment_current = fields.Boolean(compute="_compute_mtj_operation_flags")
+    mtj_has_operation = fields.Boolean(compute="_compute_mtj_operation_flags")
+
+    @api.depends_context("uid")
+    @api.depends("order_state", "payment_state", "fulfillment_stage", "invoice_version",
+                 "verified_invoice_version", "verified_amount", "total", "recorder_id",
+                 "payment_reviewer_id", "fulfillment_user_id", "coordinator_id",
+                 "operation_ids.decision_ids")
+    def _compute_mtj_operation_flags(self):
+        for order in self:
+            order.mtj_payment_current = order._mtj_payment_is_current()
+            order.mtj_has_operation = bool(order.id) and bool(order._mtj_operation_choices())
+
+    def _mtj_payment_is_current(self):
+        self.ensure_one()
+        return (
+            self.payment_state == "verified"
+            and self.verified_invoice_version == self.invoice_version
+            and self.verified_amount == self.total
+        )
+
+    def _mtj_pending_requests(self):
+        self.ensure_one()
+        return self.env["mtj.order.operation"].sudo().search([
+            ("order_id", "=", self.id),
+            ("kind", "=", "request"),
+            ("decision_ids", "=", False),
+        ])
+
+    def _mtj_allowed_request_types(self):
+        if not self:
+            return [key for key, _label in REQUESTS]
+        self.ensure_one()
+        if self.order_state in ("cancelled", "done") or self.fulfillment_stage == "handed_over":
+            return []
+        return [key for key, states in REQUEST_STATES.items() if self.order_state in states]
+
+    def _mtj_operation_choices(self):
+        user = self.env.user
+        order = self[:1]
+        labels = dict(OPERATIONS)
+
+        def assigned(field_name):
+            return not order or order[field_name] == user
+
+        if order and order.order_state in ("cancelled", "done"):
+            return []
+        keys = []
+        if user.has_group("mtj_prototype.group_mtj_payment_reviewer") and assigned("payment_reviewer_id"):
+            keys.append("reference")
+            if not order or order.order_state != "draft":
+                keys.append("payment")
+        is_fulfillment = user.has_group("mtj_prototype.group_mtj_fulfillment") and assigned("fulfillment_user_id")
+        if is_fulfillment and (not order or (
+            order.order_state == "active"
+            and order.fulfillment_stage == "ready"
+            and order._mtj_payment_is_current()
+        )):
+            keys.append("handover")
+        is_recorder = user.has_group("mtj_prototype.group_mtj_order_recorder") and assigned("recorder_id")
+        if (is_recorder or is_fulfillment) and (not order or (
+            order._mtj_allowed_request_types() and not order._mtj_pending_requests()
+        )):
+            keys.append("request")
+        if user.has_group("mtj_prototype.group_mtj_reviewer_order") and assigned("coordinator_id") and (
+            not order or order._mtj_pending_requests()
+        ):
+            keys.append("decision")
+        return [(key, labels[key]) for key in keys]
 
     @api.constrains("payment_reviewer_id", "fulfillment_user_id", "coordinator_id")
     def _check_assignment_roles(self):
@@ -186,11 +268,7 @@ class OrderOperations(models.Model):
             )
 
     def _check_current_payment(self):
-        if (
-            self.payment_state != "verified"
-            or self.verified_invoice_version != self.invoice_version
-            or self.verified_amount != self.total
-        ):
+        if not self._mtj_payment_is_current():
             raise ValidationError(
                 _("Pembayaran harus terverifikasi untuk versi tagihan terkini.")
             )
@@ -317,11 +395,7 @@ class OrderOperations(models.Model):
 
     def _validate_exception(self, request_type):
         self._check_open()
-        allowed = {
-            "delay": ("active",),
-            "resume": ("on_hold",),
-            "cancel": ("draft", "active", "on_hold"),
-        }
+        allowed = REQUEST_STATES
         if (
             request_type not in allowed
             or self.order_state not in allowed[request_type]
@@ -388,7 +462,6 @@ class OrderOperations(models.Model):
                 previous["total"] = before["total"]
             previous["invoice_version"] = order.invoice_version - 1
             if order.order_state == "draft":
-                # Draf belum masuk alur pemeriksaan; riwayat tagihan tetap dicatat order.py.
                 continue
             if order.verified_invoice_version or order.verified_amount:
                 order._mtj_apply_state({"verified_invoice_version": 0, "verified_amount": 0})

@@ -51,6 +51,13 @@
         <field name="name">Produk</field>
         <field name="res_model">mtj.product</field>
         <field name="view_mode">tree,form</field>
+        <field name="view_ids" eval="[Command.clear(),
+            Command.create({'view_mode': 'tree', 'view_id': ref('view_mtj_product_tree')}),
+            Command.create({'view_mode': 'form', 'view_id': ref('view_mtj_product_form')})]"/>
+        <field name="search_view_id" ref="view_mtj_product_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Belum ada produk. Tambahkan SKU, nama, satuan acuan, dan harga contoh.</p>
+        </field>
     </record>
 
     <record id="action_mtj_mapping_wizard" model="ir.actions.act_window">
@@ -221,14 +228,7 @@
     </record>
 
     <menuitem id="menu_mtj_product_reference" name="Referensi Produk" parent="menu_mtj_root" action="action_mtj_product_reference" groups="group_mtj_user" sequence="50"/>
-    <menuitem id="menu_mtj_mappings" name="Pemetaan Satuan" parent="menu_mtj_root" action="action_mtj_mappings" groups="group_mtj_technical_admin" sequence="51"/>
-    <!-- Retire the former nested catalog menu and its duplicate product entry on existing databases. -->
-    <record id="menu_mtj_catalog" model="ir.ui.menu">
-        <field name="name">Katalog Produk Lama</field>
-        <field name="active" eval="False"/>
-    </record>
-    <record id="menu_mtj_products" model="ir.ui.menu">
-        <field name="name">Produk Lama</field>
-        <field name="active" eval="False"/>
-    </record>
+    <menuitem id="menu_mtj_catalog" name="Produk dan Pemetaan Satuan" parent="menu_mtj_root" groups="group_mtj_technical_admin" sequence="51" active="True"/>
+    <menuitem id="menu_mtj_products" name="Produk" parent="menu_mtj_catalog" action="action_mtj_products" groups="group_mtj_technical_admin" sequence="10" active="True"/>
+    <menuitem id="menu_mtj_mappings" name="Pemetaan Satuan" parent="menu_mtj_catalog" action="action_mtj_mappings" groups="group_mtj_technical_admin" sequence="20"/>
 </odoo>

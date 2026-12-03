@@ -32,31 +32,34 @@
                         string="Tindakan Pesanan"
                         class="oe_highlight"
                         groups="mtj_prototype.group_mtj_order_recorder,mtj_prototype.group_mtj_payment_reviewer,mtj_prototype.group_mtj_fulfillment,mtj_prototype.group_mtj_reviewer_order"
+                        invisible="order_state in ('done', 'cancelled') or not mtj_has_operation"
                     />
                     <button
                         name="action_start_preparation"
                         type="object"
                         string="Mulai Penyiapan"
                         groups="mtj_prototype.group_mtj_fulfillment"
-                        invisible="order_state != 'active' or fulfillment_stage != 'waiting'"
+                        invisible="order_state != 'active' or fulfillment_stage != 'waiting' or not mtj_payment_current"
                     />
                     <button
                         name="action_check_goods"
                         type="object"
                         string="Mulai Pemeriksaan Barang"
                         groups="mtj_prototype.group_mtj_fulfillment"
-                        invisible="order_state != 'active' or fulfillment_stage != 'prepared'"
+                        invisible="order_state != 'active' or fulfillment_stage != 'prepared' or not mtj_payment_current"
                     />
                     <button
                         name="action_ready"
                         type="object"
                         string="Siap Diserahkan"
                         groups="mtj_prototype.group_mtj_fulfillment"
-                        invisible="order_state != 'active' or fulfillment_stage != 'checked'"
+                        invisible="order_state != 'active' or fulfillment_stage != 'checked' or not mtj_payment_current"
                     />
                     <field name="fulfillment_stage" widget="statusbar" />
                 </header>
                 <sheet>
+                    <field name="mtj_has_operation" invisible="1" />
+                    <field name="mtj_payment_current" invisible="1" />
                     <div class="alert alert-info" role="status">SIMULASI — pembayaran dan penyerahan diperiksa secara manual.</div>
                     <h1>
                         <field name="number" />

@@ -39,7 +39,7 @@
                     <button name="action_open_operation" type="object" string="Ajukan Tunda / Batal"
                             help="Ajukan penundaan, pengaktifan kembali, atau pembatalan beserta alasannya."
                             groups="mtj_prototype.group_mtj_order_recorder"
-                            invisible="order_state not in ('draft', 'active', 'on_hold')"/>
+                            invisible="order_state not in ('draft', 'active', 'on_hold') or not mtj_has_operation"/>
                     <button name="action_approve_invoice_change" type="object" string="Setujui Perubahan Tagihan"
                             help="Izinkan Pencatat mengubah tagihan setelah penyiapan dimulai."
                             groups="mtj_prototype.group_mtj_reviewer_order"
@@ -50,6 +50,7 @@
                     <field name="mtj_can_edit_invoice" invisible="1"/>
                     <field name="mtj_can_edit_assignment" invisible="1"/>
                     <field name="mtj_invoice_approval_pending" invisible="1"/>
+                    <field name="mtj_has_operation" invisible="1"/>
                     <div class="oe_title"><h1><field name="number"/></h1></div>
                     <group>
                         <group string="Informasi Pesanan">
@@ -175,7 +176,19 @@
                 <filter name="active" string="Aktif" domain="[('order_state', '=', 'active')]"/>
                 <filter name="on_hold" string="Tertunda" domain="[('order_state', '=', 'on_hold')]"/>
                 <separator/>
+                <filter name="payment_unverified" string="Belum diverifikasi" domain="[('payment_state', '=', 'unverified')]"/>
+                <filter name="payment_verified" string="Terverifikasi" domain="[('payment_state', '=', 'verified')]"/>
+                <filter name="payment_needs_review" string="Perlu pemeriksaan" domain="[('payment_state', '=', 'needs_review')]"/>
+                <separator/>
+                <filter name="stage_waiting" string="Menunggu" domain="[('fulfillment_stage', '=', 'waiting')]"/>
+                <filter name="stage_prepared" string="Disiapkan" domain="[('fulfillment_stage', '=', 'prepared')]"/>
+                <filter name="stage_checked" string="Diperiksa" domain="[('fulfillment_stage', '=', 'checked')]"/>
+                <filter name="stage_ready" string="Siap diserahkan" domain="[('fulfillment_stage', '=', 'ready')]"/>
+                <filter name="stage_handed_over" string="Diserahkan" domain="[('fulfillment_stage', '=', 'handed_over')]"/>
+                <separator/>
                 <filter name="group_state" string="Status" context="{'group_by': 'order_state'}"/>
+                <filter name="group_payment" string="Status Pembayaran" context="{'group_by': 'payment_state'}"/>
+                <filter name="group_fulfillment" string="Tahap Pemenuhan" context="{'group_by': 'fulfillment_stage'}"/>
                 <filter name="group_recorder" string="Petugas" context="{'group_by': 'recorder_id'}"/>
                 <filter name="group_created" string="Tanggal dibuat" context="{'group_by': 'create_date:day'}"/>
             </search>

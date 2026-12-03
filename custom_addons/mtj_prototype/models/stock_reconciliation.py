@@ -433,7 +433,7 @@ class StockSession(models.Model):
 
     @api.model
     def _init_demo_session(self):
-        """Seed synthetic SES-UJI-001 results and STK-UJI-01 examination idempotently."""
+        """Seed synthetic SES-UJI-001 results idempotently; findings stay Terbuka."""
         session = self.env.ref("mtj_prototype.stock_session_uji_001", raise_if_not_found=False)
         operator = self.env.ref("mtj_prototype.account_stock_operator", raise_if_not_found=False)
         if not session or not operator:
@@ -445,21 +445,6 @@ class StockSession(models.Model):
             session_as_op = session.with_user(operator.user_id)
             session_as_op.action_validate_comparability()
             session_as_op.action_compute_discrepancy()
-        wb_product = self.env.ref("mtj_prototype.product_wb_01", raise_if_not_found=False)
-        if wb_product:
-            wb_followup = self.env["mtj.stock.followup"].search([
-                ("session_id", "=", session.id),
-                ("product_id", "=", wb_product.id),
-                ("state", "=", "open"),
-            ], limit=1)
-            if wb_followup:
-                wb_followup.with_user(operator.user_id).write({
-                    "pic_id": operator.user_id.id,
-                    "examination_result": "Pemeriksaan fisik Gudang A menunjukkan stok aktual 10 roll, marketplace belum tersinkronisasi 2 roll.",
-                    "reason": "Keterlambatan pembaruan stok pada kanal marketplace sintetis.",
-                    "reference_code": "STK-UJI-01",
-                })
-                wb_followup.with_user(operator.user_id).action_mark_checked()
 
 
 class StockDataset(models.Model):
@@ -794,6 +779,9 @@ class StockFollowup(models.Model):
     )
     closed_at = fields.Datetime(string="Waktu Penutupan", readonly=True)
     review_note = fields.Text(string="Catatan Peninjau")
+    # Penanda tampilan: field hanya dapat diedit oleh peran dan status yang juga diizinkan write().
+    mtj_can_edit_examination = fields.Boolean(compute="_compute_mtj_edit_flags")
+    mtj_can_edit_review = fields.Boolean(compute="_compute_mtj_edit_flags")
 
     _sql_constraints = [
         (
@@ -802,6 +790,16 @@ class StockFollowup(models.Model):
             "Setiap hasil berselisih hanya boleh memiliki satu catatan tindak lanjut.",
         ),
     ]
+
+    @api.depends_context("uid")
+    @api.depends("state")
+    def _compute_mtj_edit_flags(self):
+        user = self.env.user
+        is_operator = user.has_group("mtj_prototype.group_mtj_stock_operator")
+        is_reviewer = user.has_group("mtj_prototype.group_mtj_reviewer_stock")
+        for rec in self:
+            rec.mtj_can_edit_examination = is_operator and rec.state == "open"
+            rec.mtj_can_edit_review = is_reviewer and rec.state == "checked"
 
     @api.depends("session_id.name", "sku_display", "reference_code")
     def _compute_display_name(self):

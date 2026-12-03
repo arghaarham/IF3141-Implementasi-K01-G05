@@ -288,6 +288,8 @@
                     <field name="state" widget="statusbar" statusbar_visible="open,checked,closed"/>
                 </header>
                 <sheet>
+                    <field name="mtj_can_edit_examination" invisible="1"/>
+                    <field name="mtj_can_edit_review" invisible="1"/>
                     <group>
                         <group string="Ringkasan Temuan">
                             <field name="session_id" readonly="1"/>
@@ -303,15 +305,15 @@
                     </group>
                     <group>
                         <group string="Pemeriksaan Petugas Persediaan">
-                            <field name="pic_id" readonly="state != 'open'" options="{'no_create': True}"/>
-                            <field name="reference_code" readonly="state != 'open'"/>
-                            <field name="examination_result" readonly="state != 'open'"/>
-                            <field name="reason" readonly="state != 'open'"/>
+                            <field name="pic_id" readonly="not mtj_can_edit_examination" options="{'no_create': True}"/>
+                            <field name="reference_code" readonly="not mtj_can_edit_examination"/>
+                            <field name="examination_result" readonly="not mtj_can_edit_examination"/>
+                            <field name="reason" readonly="not mtj_can_edit_examination"/>
                             <field name="officer_id" readonly="1"/>
                             <field name="checked_at" readonly="1"/>
                         </group>
                         <group string="Peninjauan &amp; Penutupan (A-05 Persediaan)">
-                            <field name="review_note" readonly="state != 'checked'"/>
+                            <field name="review_note" readonly="not mtj_can_edit_review"/>
                             <field name="reviewer_id" readonly="1"/>
                             <field name="closed_at" readonly="1"/>
                         </group>

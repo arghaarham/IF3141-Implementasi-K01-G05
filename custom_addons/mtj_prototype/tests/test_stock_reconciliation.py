@@ -78,8 +78,8 @@ class TestStockReconciliation(TransactionCase):
         self.assertEqual(by_sku["WB-01"].category, "discrepancy")
         self.assertTrue(by_sku["WB-01"].has_diff)
         self.assertEqual(by_sku["WB-01"].diff_display, "+2")
-        self.assertEqual(by_sku["WB-01"].followup_id.state, "checked")
-        self.assertEqual(by_sku["WB-01"].followup_id.reference_code, "STK-UJI-01")
+        self.assertEqual(by_sku["WB-01"].followup_id.state, "open")
+        self.assertFalse(by_sku["WB-01"].followup_id.reference_code)
 
         self.assertEqual(by_sku["BK-01"].category, "match")
         self.assertEqual(by_sku["BK-01"].diff_display, "0")

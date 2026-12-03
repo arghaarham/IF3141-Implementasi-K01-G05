@@ -1,3 +1,4 @@
+from lxml import etree
 from psycopg2.errors import UniqueViolation
 
 from odoo.exceptions import AccessError, ValidationError
@@ -80,7 +81,39 @@ class TestMasterData(TransactionCase):
         self.assertIn(self.env.ref("mtj_prototype.menu_mtj_root").id, menus)
         self.assertIn(self.env.ref("mtj_prototype.menu_mtj_product_reference").id, menus)
         self.assertNotIn(self.env.ref("mtj_prototype.menu_mtj_mappings").id, menus)
-        self.assertFalse(self.env.ref("mtj_prototype.menu_mtj_catalog").active)
-        self.assertFalse(self.env.ref("mtj_prototype.menu_mtj_products").active)
         admin_menus = self.env["ir.ui.menu"].with_user(self.admin)._visible_menu_ids()
         self.assertIn(self.env.ref("mtj_prototype.menu_mtj_mappings").id, admin_menus)
+
+    def test_product_menu_only_for_technical_admin(self):
+        ref = self.env.ref
+        catalog = ref("mtj_prototype.menu_mtj_catalog")
+        products_menu = ref("mtj_prototype.menu_mtj_products")
+        mappings_menu = ref("mtj_prototype.menu_mtj_mappings")
+        reference_menu = ref("mtj_prototype.menu_mtj_product_reference")
+        self.assertTrue(catalog.active and products_menu.active)
+        self.assertEqual(products_menu.parent_id, catalog)
+        self.assertEqual(mappings_menu.parent_id, catalog)
+        self.assertEqual(products_menu.action, ref("mtj_prototype.action_mtj_products"))
+
+        Menu = self.env["ir.ui.menu"]
+        admin_menus = Menu.with_user(self.admin)._visible_menu_ids()
+        for menu in (catalog, products_menu, mappings_menu, reference_menu):
+            self.assertIn(menu.id, admin_menus, menu.name)
+
+        for xmlid in ("account_order_recorder", "account_payment_reviewer", "account_fulfillment",
+                      "account_stock_operator", "account_reviewer_order", "account_reviewer_stock"):
+            user = ref("mtj_prototype.%s" % xmlid).user_id
+            with self.subTest(user=user.login):
+                visible = Menu.with_user(user)._visible_menu_ids()
+                self.assertNotIn(catalog.id, visible)
+                self.assertNotIn(products_menu.id, visible)
+                self.assertIn(reference_menu.id, visible)
+
+        form_id = ref("mtj_prototype.view_mtj_product_form").id
+        admin_form = etree.fromstring(self.env["mtj.product"].with_user(self.admin).get_view(form_id, "form")["arch"])
+        self.assertNotEqual(admin_form.get("create"), "False")
+        self.assertNotEqual(admin_form.get("edit"), "False")
+        reviewer_form = etree.fromstring(
+            self.env["mtj.product"].with_user(self.order_reviewer).get_view(form_id, "form")["arch"])
+        self.assertEqual(reviewer_form.get("create"), "False")
+        self.assertEqual(reviewer_form.get("edit"), "False")

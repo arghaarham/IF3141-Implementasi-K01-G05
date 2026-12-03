@@ -1,5 +1,5 @@
 from odoo import _, api, fields, models
-from odoo.exceptions import ValidationError
+from odoo.exceptions import AccessError, ValidationError
 
 from .order_operations import REQUESTS
 
@@ -15,7 +15,7 @@ class OrderOperationWizard(models.TransientModel):
         selection="_operation_choices",
         string="Tindakan",
         required=True,
-        default=lambda self: self._operation_choices()[0][0],
+        default=lambda self: (self._operation_choices() or [(False, "")])[0][0],
     )
     invoice_version = fields.Integer(string="Versi Tagihan yang Dibuka", readonly=True)
     total = fields.Float(related="order_id.total", string="Tagihan (Rp)")
@@ -27,7 +27,11 @@ class OrderOperationWizard(models.TransientModel):
         default="match",
     )
     reason = fields.Text(string="Alasan / Catatan")
-    request_type = fields.Selection(REQUESTS, string="Jenis Usulan", default="delay")
+    request_type = fields.Selection(
+        selection="_request_type_choices",
+        string="Jenis Usulan",
+        default=lambda self: (self._request_type_choices() or [("delay", "")])[0][0],
+    )
     request_id = fields.Many2one(
         "mtj.order.operation",
         string="Usulan yang Ditinjau",
@@ -41,25 +45,27 @@ class OrderOperationWizard(models.TransientModel):
     follow_up = fields.Text(string="Tindak Lanjut Pembayaran")
 
     @api.model
-    def _operation_choices(self):
-        choices = []
-        if self.env.user.has_group("mtj_prototype.group_mtj_payment_reviewer"):
-            choices += [
-                ("reference", "Simpan rujukan bukti saja"),
-                ("payment", "Simpan hasil pemeriksaan pembayaran"),
-            ]
-        if self.env.user.has_group("mtj_prototype.group_mtj_fulfillment"):
-            choices.append(("handover", "Konfirmasi penyerahan"))
-        is_recorder = self.env.user.has_group("mtj_prototype.group_mtj_order_recorder")
-        is_fulfillment = self.env.user.has_group("mtj_prototype.group_mtj_fulfillment")
-        if is_recorder or is_fulfillment:
-            choices.append(("request", "Ajukan tunda / aktif kembali / batal"))
-        if self.env.user.has_group("mtj_prototype.group_mtj_reviewer_order"):
-            choices.append(("decision", "Putuskan usulan pengecualian"))
-        if not choices:
-            choices.append(("reference", "Simpan rujukan bukti saja"))
+    def _context_order(self):
+        order_id = self.env.context.get("default_order_id")
+        if not order_id:
+            return self.env["mtj.order"]
+        order = self.env["mtj.order"].browse(order_id).exists()
+        try:
+            order.check_access_rights("read")
+            order.check_access_rule("read")
+        except AccessError:
+            return self.env["mtj.order"]
+        return order
 
-        return choices
+    @api.model
+    def _operation_choices(self):
+        # Disaring menurut peran, dan bila pesanan diketahui juga menurut status/tahap/usulan.
+        return self._context_order()._mtj_operation_choices()
+
+    @api.model
+    def _request_type_choices(self):
+        allowed = self._context_order()._mtj_allowed_request_types()
+        return [(key, label) for key, label in REQUESTS if key in allowed]
 
     @api.model
     def default_get(self, field_names):
