@@ -17,9 +17,12 @@
         "security/groups.xml",
         "security/ir.model.access.csv",
         "security/account_rules.xml",
+        "security/order_operations/ir.model.access.csv",
+        "security/order_operations_rules.xml",
         "views/menus.xml",
         "views/account_assignment_views.xml",
         "views/master_data_views.xml",
+        "views/order_operations_views.xml",
         "views/order_views.xml",
         "data/order_sequence.xml",
         "data/test_accounts.xml",
@@ -27,4 +30,5 @@
         "security/audit_rules.xml",
         "views/audit_history_views.xml",
     ],
+    "demo": ["demo/order_operations_demo.xml"],
 }
