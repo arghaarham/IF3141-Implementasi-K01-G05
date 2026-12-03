@@ -16,5 +16,7 @@
         "views/master_data_views.xml",
         "data/test_accounts.xml",
         "data/master_data.xml",
+        "security/audit_rules.xml",
+        "views/audit_history_views.xml",
     ],
 }

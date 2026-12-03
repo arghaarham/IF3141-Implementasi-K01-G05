@@ -7,3 +7,4 @@ access_mtj_product_admin,mtj.product admin,model_mtj_product,group_mtj_technical
 access_mtj_mapping_stock,mtj.uom.mapping operator,model_mtj_uom_mapping,group_mtj_stock_operator,1,0,0,0
 access_mtj_mapping_reviewer,mtj.uom.mapping stock reviewer,model_mtj_uom_mapping,group_mtj_reviewer_stock,1,0,0,0
 access_mtj_mapping_admin,mtj.uom.mapping admin,model_mtj_uom_mapping,group_mtj_technical_admin,1,1,1,0
+access_mtj_audit_reviewer,mtj.audit.event reviewer,model_mtj_audit_event,group_mtj_reviewer,1,0,0,0

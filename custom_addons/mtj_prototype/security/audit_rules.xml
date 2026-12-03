@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="rule_mtj_audit_reviewer_base" model="ir.rule">
+        <field name="name">Riwayat perubahan: A-05 tanpa lingkup tidak melihat catatan</field>
+        <field name="model_id" ref="model_mtj_audit_event"/>
+        <field name="groups" eval="[Command.link(ref('group_mtj_reviewer'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_mtj_audit_reviewer_order" model="ir.rule">
+        <field name="name">Riwayat perubahan lingkup Pesanan untuk A-05</field>
+        <field name="model_id" ref="model_mtj_audit_event"/>
+        <field name="groups" eval="[Command.link(ref('group_mtj_reviewer_order'))]"/>
+        <field name="domain_force">[('scope', '=', 'order')]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_mtj_audit_reviewer_stock" model="ir.rule">
+        <field name="name">Riwayat perubahan lingkup Persediaan untuk A-05</field>
+        <field name="model_id" ref="model_mtj_audit_event"/>
+        <field name="groups" eval="[Command.link(ref('group_mtj_reviewer_stock'))]"/>
+        <field name="domain_force">[('scope', '=', 'stock')]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_mtj_audit_technical_admin" model="ir.rule">
+        <field name="name">Riwayat perubahan lingkup Teknis untuk A-06</field>
+        <field name="model_id" ref="model_mtj_audit_event"/>
+        <field name="groups" eval="[Command.link(ref('group_mtj_technical_admin'))]"/>
+        <field name="domain_force">[('scope', '=', 'technical')]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+</odoo>
