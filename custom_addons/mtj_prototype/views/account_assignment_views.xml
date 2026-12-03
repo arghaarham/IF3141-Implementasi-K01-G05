@@ -4,12 +4,12 @@
         <field name="name">mtj.account.assignment.tree</field>
         <field name="model">mtj.account.assignment</field>
         <field name="arch" type="xml">
-            <tree decoration-muted="not active" delete="false">
-                <field name="name"/>
-                <field name="login"/>
-                <field name="role"/>
-                <field name="scope"/>
-                <field name="active"/>
+            <tree decoration-muted="not active" delete="false" class="mtj_account_assignment_list">
+                <field name="name" string="Nama Akun" class="mtj_account_name"/>
+                <field name="login" string="Nama Login"/>
+                <field name="role" string="Peran" widget="badge"/>
+                <field name="scope" string="Lingkup" widget="badge"/>
+                <field name="active" string="Status Akun" widget="boolean_toggle"/>
             </tree>
         </field>
     </record>
@@ -20,19 +20,25 @@
         <field name="arch" type="xml">
             <form delete="false" duplicate="false">
                 <header>
-                    <button name="action_set_password" type="object" string="Atur Kata Sandi"/>
-                    <button name="action_view_audit" type="object" string="Lihat Riwayat"/>
+                    <button name="action_set_password" type="object" string="Atur Kata Sandi" class="btn-primary"/>
+                    <button name="action_view_audit" type="object" string="Lihat Riwayat" class="btn-secondary"/>
                 </header>
                 <sheet>
-                    <group>
-                        <group string="Identitas Akun Uji">
-                            <field name="name" required="1"/>
-                            <field name="login" required="1"/>
-                            <field name="active"/>
+                    <div class="oe_title mtj_account_title">
+                        <h1><field name="name" required="1" placeholder="Contoh: Pencatat Pesanan"/></h1>
+                        <div class="text-muted">Atur identitas akun uji, peran operasional, dan lingkup aksesnya.</div>
+                    </div>
+                    <div class="alert alert-info mtj_account_help" role="alert">
+                        Peran dan lingkup menentukan menu serta tindakan yang tersedia bagi akun ini.
+                    </div>
+                    <group class="mtj_account_sections">
+                        <group string="Identitas Akun Uji" class="mtj_account_identity">
+                            <field name="login" string="Nama Login" required="1" placeholder="Contoh: mtj.pencatat"/>
+                            <field name="active" string="Akun Aktif" widget="boolean_toggle"/>
                         </group>
-                        <group string="Penugasan">
-                            <field name="role"/>
-                            <field name="scope"/>
+                        <group string="Peran dan Lingkup" class="mtj_account_scope">
+                            <field name="role" string="Peran"/>
+                            <field name="scope" string="Lingkup Akses"/>
                         </group>
                     </group>
                 </sheet>

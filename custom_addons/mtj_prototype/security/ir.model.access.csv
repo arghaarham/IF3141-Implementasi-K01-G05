@@ -24,3 +24,18 @@ access_mtj_stock_result_admin,mtj.stock.result admin,model_mtj_stock_result,grou
 access_mtj_stock_followup_operator,mtj.stock.followup operator,model_mtj_stock_followup,group_mtj_stock_operator,1,1,0,0
 access_mtj_stock_followup_reviewer,mtj.stock.followup stock reviewer,model_mtj_stock_followup,group_mtj_reviewer_stock,1,1,0,0
 access_mtj_stock_followup_admin,mtj.stock.followup admin,model_mtj_stock_followup,group_mtj_technical_admin,1,0,0,0
+access_mtj_mapping_wizard_admin,mtj.uom.mapping.wizard admin,model_mtj_uom_mapping_wizard,group_mtj_technical_admin,1,1,1,1
+access_mtj_order_recorder,mtj.order recorder,model_mtj_order,group_mtj_order_recorder,1,1,1,0
+access_mtj_order_payment,mtj.order payment reviewer,model_mtj_order,group_mtj_payment_reviewer,1,0,0,0
+access_mtj_order_fulfillment,mtj.order fulfillment,model_mtj_order,group_mtj_fulfillment,1,0,0,0
+access_mtj_order_reviewer,mtj.order order reviewer,model_mtj_order,group_mtj_reviewer_order,1,0,0,0
+access_mtj_order_admin,mtj.order admin,model_mtj_order,group_mtj_technical_admin,1,1,0,0
+access_mtj_order_line_recorder,mtj.order.line recorder,model_mtj_order_line,group_mtj_order_recorder,1,1,1,0
+access_mtj_order_line_payment,mtj.order.line payment reviewer,model_mtj_order_line,group_mtj_payment_reviewer,1,0,0,0
+access_mtj_order_line_fulfillment,mtj.order.line fulfillment,model_mtj_order_line,group_mtj_fulfillment,1,0,0,0
+access_mtj_order_line_reviewer,mtj.order.line order reviewer,model_mtj_order_line,group_mtj_reviewer_order,1,0,0,0
+access_mtj_order_line_admin,mtj.order.line admin,model_mtj_order_line,group_mtj_technical_admin,1,1,1,0
+access_mtj_order_line_wizard_recorder,mtj.order.line.wizard recorder,model_mtj_order_line_wizard,group_mtj_order_recorder,1,1,1,1
+access_mtj_order_line_wizard_admin,mtj.order.line.wizard admin,model_mtj_order_line_wizard,group_mtj_technical_admin,1,1,1,1
+access_mtj_order_line_wizard_user,mtj.order.line.wizard workspace user,model_mtj_order_line_wizard,group_mtj_user,1,1,1,1
+access_mtj_audit_reviewer,mtj.audit.event reviewer,model_mtj_audit_event,group_mtj_reviewer,1,0,0,0
